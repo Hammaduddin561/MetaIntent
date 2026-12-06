@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="docs/icon.svg" alt="" width="72" height="72" align="absmiddle" />
+  <img src="docs/icon.png" alt="" width="72" height="72" align="absmiddle" />
   MetaIntent
 </h1>
 
