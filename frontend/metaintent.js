@@ -33,14 +33,14 @@ async function refreshBackendStatus() {
         const label = backend === 'nim' ? 'NVIDIA NIM' : 'Local Ollama';
         const badge = document.getElementById('poweredBadgeText');
         const chatStatus = document.getElementById('chatStatusText');
-        if (badge) badge.textContent = online ? label : 'API offline · use npm';
+        if (badge) badge.textContent = online ? label : 'API offline. Use npm';
         if (chatStatus) chatStatus.textContent = online ? label : 'API offline';
         const indicator = document.querySelector('#poweredBadge .status-indicator');
         if (indicator) indicator.classList.toggle('offline', !online);
         setHeroForBackend(online);
     } catch {
         const badge = document.getElementById('poweredBadgeText');
-        if (badge) badge.textContent = 'API offline · use npm';
+        if (badge) badge.textContent = 'API offline. Use npm';
         const indicator = document.querySelector('#poweredBadge .status-indicator');
         if (indicator) indicator.classList.add('offline');
         setHeroForBackend(false);
@@ -170,7 +170,7 @@ function addMessage(role, content) {
     const formattedContent = content
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
         .replace(/\n/g, '<br>')
-        .replace(/•/g, '<br>•');
+        .replace(/\*/g, '<br>*');
     
     messageDiv.innerHTML = `
         <div class="message-avatar">
@@ -194,13 +194,13 @@ function updateStats(data) {
     const actionEl = document.getElementById('policyActionValue');
     const entropyEl = document.getElementById('entropyValue');
     if (policy) {
-        actionEl.textContent = String(policy.action || '—').toUpperCase();
+        actionEl.textContent = String(policy.action || 'n/a').toUpperCase();
         entropyEl.textContent =
-            typeof policy.entropy === 'number' ? policy.entropy.toFixed(2) : '—';
+            typeof policy.entropy === 'number' ? policy.entropy.toFixed(2) : 'n/a';
         renderPolicyPanel(policy);
     } else {
-        actionEl.textContent = '—';
-        entropyEl.textContent = '—';
+        actionEl.textContent = 'n/a';
+        entropyEl.textContent = 'n/a';
         document.getElementById('policyPanel')?.classList.add('hidden');
     }
 
@@ -224,7 +224,7 @@ function renderPolicyPanel(policy) {
         : '';
     const cons = policy.consistency;
     const consLine = cons
-        ? `<div class="policy-hyp">Consistency: <strong>${cons.consistent ? 'agree' : 'diverge'}</strong> (${cons.agreement ?? '—'}) — ${escapeHtml(cons.note || '')}</div>`
+        ? `<div class="policy-hyp">Consistency: <strong>${cons.consistent ? 'agree' : 'diverge'}</strong> (${cons.agreement ?? 'n/a'}). ${escapeHtml(cons.note || '')}</div>`
         : '';
     const defectLine = defects
         ? `<div class="policy-hyp">Defects: <strong>${escapeHtml(defects)}</strong></div>`
@@ -236,7 +236,7 @@ function renderPolicyPanel(policy) {
         hyps
             .map((h) => {
                 const pct = Math.round((h.confidence || 0) * 100);
-                return `<div class="policy-hyp"><strong>${pct}%</strong> · ${escapeHtml(h.label)} — ${escapeHtml(h.description || '')}</div>`;
+                return `<div class="policy-hyp"><strong>${pct}%</strong>, ${escapeHtml(h.label)}. ${escapeHtml(h.description || '')}</div>`;
             })
             .join('');
     panel.classList.remove('hidden');
@@ -254,7 +254,7 @@ let isGenerating = false;
 let isExecuting = false;
 let lastDefaultTask = null;
 
-function listHtml(items, bullet = '•') {
+function listHtml(items, bullet = '*') {
     if (!items || !items.length) return '';
     return items.map((item) => `${bullet} ${item}<br>`).join('');
 }
@@ -264,7 +264,7 @@ function renderAgentSpec(spec) {
     message += `<strong>Purpose:</strong> ${spec.purpose}<br><br>`;
 
     if (spec.techStack?.length) {
-        message += `<strong>Tech stack:</strong> ${spec.techStack.join(' · ')}<br><br>`;
+        message += `<strong>Tech stack:</strong> ${spec.techStack.join(', ')}<br><br>`;
     }
 
     if (spec.capabilities?.length) {
@@ -302,7 +302,7 @@ function renderAgentSpec(spec) {
         message += `<strong>Starter outline:</strong><br>${outline}<br><br>`;
     }
 
-    message += `<strong>Complexity:</strong> ${spec.estimatedComplexity || 'moderate'} · <strong>Architecture:</strong> ${spec.suggestedArchitecture || 'single'}`;
+    message += `<strong>Complexity:</strong> ${spec.estimatedComplexity || 'moderate'}, <strong>Architecture:</strong> ${spec.suggestedArchitecture || 'single'}`;
     return message;
 }
 
@@ -421,7 +421,7 @@ async function bootstrapProject() {
         }
         const dir = data.artifacts?.projectDir || '(unknown)';
         const files = data.artifacts?.files
-            ? Object.values(data.artifacts.files).map((f) => `• ${f}`).join('<br>')
+            ? Object.values(data.artifacts.files).map((f) => `* ${f}`).join('<br>')
             : '';
         const sec = data.artifacts?.securityProfile || data.lockedIntent?.securityProfile || '';
         addMessage(
@@ -430,7 +430,7 @@ async function bootstrapProject() {
                 `<strong>Folder:</strong> ${escapeHtml(dir)}` +
                 (sec ? `<br><strong>Security profile:</strong> ${escapeHtml(sec)}` : '') +
                 `<br><br>${files}<br><br>` +
-                `Locked: <strong>${escapeHtml(data.lockedIntent?.title || '')}</strong> — ${escapeHtml(data.lockedIntent?.goal || '')}` +
+                `Locked: <strong>${escapeHtml(data.lockedIntent?.title || '')}</strong>. ${escapeHtml(data.lockedIntent?.goal || '')}` +
                 `<br>Success: ${escapeHtml(data.lockedIntent?.successMetric || '')}` +
                 `<br>${escapeHtml(data.message || '')}`
         );
@@ -522,7 +522,7 @@ async function processVoiceInput(audioBlob) {
     try {
         // For demo purposes, show a message that voice processing would happen here
         // In production, you would send the audio to a speech-to-text service
-        addMessage('ai', '✨ Voice capture works locally. Speech-to-text is not wired yet — for now, type your idea and the local Ollama models will clarify it.');
+        addMessage('ai', '✨ Voice capture works locally. Speech-to-text is not wired yet. For now, type your idea and the local Ollama models will clarify it.');
         
         // TODO: local STT (e.g. whisper.cpp / browser SpeechRecognition)
         
@@ -549,7 +549,7 @@ function handleFileUpload(event) {
     
     // Add message about file
     addMessage('user', `📎 Uploaded: ${file.name}`);
-    addMessage('ai', '✨ File received locally. Text extraction for PDFs/images is still a TODO — tell me in chat what the file is about and I will clarify your intent with Ollama.');
+    addMessage('ai', '✨ File received locally. Text extraction for PDFs/images is still a TODO. Tell me in chat what the file is about and I will clarify your intent with Ollama.');
     
     // TODO: local text extraction for txt/pdf; optional local OCR
 }
