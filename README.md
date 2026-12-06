@@ -1,44 +1,153 @@
-<div align="center">
+<h1 align="center">
+  <img src="docs/icon.png" alt="" width="72" height="72" align="absmiddle" />
+  MetaIntent
+</h1>
 
-![MetaIntent Banner](docs/screenshots/banner.png)
+<p align="center">
+  <strong>Vague idea → locked intent → project pack on disk</strong><br />
+  Clarify ≤2 · lock <code>intent.json</code> · bootstrap Cursor-ready files (Ollama / NVIDIA NIM)
+</p>
 
-# MetaIntent
+<p align="center">
+  <a href="https://www.npmjs.com/package/metaintent"><img src="https://img.shields.io/npm/v/metaintent.svg?style=flat-square" alt="npm" /></a>
+  <a href="https://ollama.com"><img src="https://img.shields.io/badge/LLM-Ollama-111111?style=flat-square" alt="Ollama" /></a>
+  <a href="https://build.nvidia.com"><img src="https://img.shields.io/badge/LLM-NVIDIA%20NIM-76B900?style=flat-square" alt="NVIDIA NIM" /></a>
+  <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/Cursor-MCP-111111?style=flat-square" alt="MCP" /></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square" alt="MIT License" /></a>
+</p>
 
-**Vague idea → locked intent → project pack on disk**
+<p align="center">
+  <a href="#overview"><img src="https://img.shields.io/badge/Overview-111111?style=for-the-badge" alt="Overview" /></a>
+  <a href="#screenshots"><img src="https://img.shields.io/badge/Screenshots-212121?style=for-the-badge" alt="Screenshots" /></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/Quick%20start-111111?style=for-the-badge" alt="Quick start" /></a>
+  <a href="#product-loop"><img src="https://img.shields.io/badge/Product%20loop-212121?style=for-the-badge" alt="Product loop" /></a>
+  <a href="#architecture"><img src="https://img.shields.io/badge/Architecture-111111?style=for-the-badge" alt="Architecture" /></a>
+  <a href="#backends"><img src="https://img.shields.io/badge/Backends-212121?style=for-the-badge" alt="Backends" /></a>
+  <a href="#license"><img src="https://img.shields.io/badge/License-2ea44f?style=for-the-badge" alt="License" /></a>
+</p>
 
-Local-first **Intent → Project Bootstrap** for Cursor (MCP), npm CLI, and a web demo.  
-Not another chat wrapper — clarify ≤2, lock a contract, write files agents can follow.
+<p align="center">
+  <img src="docs/screenshots/banner.png" alt="MetaIntent banner" width="920" />
+</p>
 
-[![npm](https://img.shields.io/npm/v/metaintent.svg)](https://www.npmjs.com/package/metaintent)
-[![Ollama](https://img.shields.io/badge/LLM-Ollama-black)](https://ollama.com)
-[![NIM](https://img.shields.io/badge/LLM-NVIDIA%20NIM-76B900)](https://build.nvidia.com)
-[![MCP](https://img.shields.io/badge/Cursor-MCP-blue)](https://modelcontextprotocol.io)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6)](https://www.typescriptlang.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+## Overview
 
-[npm package](https://www.npmjs.com/package/metaintent) · [GitHub](https://github.com/Hammaduddin561/MetaIntent)
+MetaIntent is a **local-first** Intent → Project Bootstrap. Drop a vague idea, answer at most two high-value questions, **lock** an intent contract, then write a real project pack agents can follow — not another chat wrapper.
 
-</div>
+| Capability | What you get |
+|---|---|
+| **Clarify ≤2** | Research-inspired Ask-before-Plan loop, then hard lock |
+| **Locked pack** | `intent.json`, `agent.md`, `week1.md`, `security.md`, `naive-vs-locked.md` |
+| **Cursor rule** | `cursor-rule.md` installed into `.cursor/rules/` |
+| **Surfaces** | npm CLI · Cursor MCP · web demo (`localhost:8787`) |
+| **LLMs** | Ollama (default) or NVIDIA NIM + optional fallback |
 
----
-
-## Why this exists
-
-Advanced models still **guess** when the goal is vague. MetaIntent forces a short Ask-before-Plan loop (≤2 answers), **locks** an intent contract, then writes a real project pack + security guardrails:
-
-| File | Purpose |
-|------|---------|
-| `intent.json` | Frozen goal, audience, platform, success metric, constraints |
-| `agent.md` | Blueprint (stack, roadmap, system prompt) |
-| `week1.md` | Checklist for v1 |
-| `security.md` | Threat-model guardrails (practical — not “quantum / unbreakable RE”) |
-| `naive-vs-locked.md` | Proof: naive guess vs locked intent |
-| `cursor-rule.md` | Installed into `.cursor/rules/` to enforce scope |
-
-Default output (project use): **`.metaintent/`** in the workspace (`mode=workspace`).  
+Default output: **`.metaintent/`** in the workspace (`mode=workspace`).  
 Demo packs: `metaintent-projects/<slug>/` (`mode=pack`).
 
----
+### Why lock intent
+
+- Vague goals make agents **guess**; MetaIntent forces a short clarify → lock cycle.
+- The pack is the product: files on disk Cursor / agents can obey.
+- Local-first by default (Ollama). NIM is optional for stronger blueprints / demos.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="100%" valign="top">
+      <img src="docs/screenshots/home.png" alt="Home page" />
+      <p align="center"><sub>Home — lock the intent, ship the pack</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="100%" valign="top">
+      <img src="docs/screenshots/install.png" alt="Install" />
+      <p align="center"><sub>Install — npx · global CLI · Cursor MCP</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="100%" valign="top">
+      <img src="docs/screenshots/chat.png" alt="Demo chat" />
+      <p align="center"><sub>Demo chat — ≤2 questions, then bootstrap</sub></p>
+    </td>
+  </tr>
+</table>
+
+## Quick start
+
+**Requirements**
+
+| Tool | Notes |
+|---|---|
+| [Node.js 20+](https://nodejs.org/) | CLI, MCP, local server |
+| [Ollama](https://ollama.com) **or** NVIDIA NIM | Local LLM default, or cloud NIM key |
+| Git | Clone / contribute |
+| Cursor (optional) | MCP product path |
+
+### Models (Ollama)
+
+```bash
+ollama pull qwen2.5-coder:3b
+ollama pull qwen2.5-coder:7b
+```
+
+### Install from npm
+
+```bash
+npx metaintent bootstrap "study planner for exam week" --workspace
+# or
+npm install -g metaintent
+metaintent bootstrap "your idea" --workspace
+```
+
+### Install from source
+
+```bash
+git clone https://github.com/Hammaduddin561/MetaIntent.git
+cd MetaIntent
+npm install
+copy .env.example .env
+```
+
+### Cursor MCP (main product)
+
+Repo ships `.cursor/mcp.json`. Reload MCP in Cursor, then:
+
+1. Call **`metaintent_bootstrap`** with your idea (`mode` defaults to `workspace`)
+2. If it returns questions → answer once (or twice) via `answers`
+3. Open **`.metaintent/`** and follow `intent.json` + `security.md`
+
+Other tools: `health` · `start` · `clarify` · `generate` · `execute` · `session`
+
+```bash
+npm run mcp             # manual stdio server
+npm run smoke:mcp       # tool list + health smoke
+npm run smoke:bootstrap # e2e .metaintent pack on disk
+npm run eval:golden     # clarification/lock quality suite
+```
+
+### CLI (source)
+
+```bash
+npm run cli -- bootstrap "study planner for exam week" --workspace --answers "web, students, 2 weeks, success=weekly plan done"
+```
+
+After `npm run build`, bin is `metaintent` (`package.json` → `dist/cli.js`).
+
+### Web demo
+
+```bash
+npm run local
+```
+
+| Service | URL |
+|---|---|
+| Demo UI + API | http://127.0.0.1:8787/ |
+
+Open the install section for copy-paste commands. Serious workflow = MCP / CLI bootstrap.  
+Publish notes: [`docs/PUBLISH.md`](docs/PUBLISH.md)
 
 ## Product loop
 
@@ -61,9 +170,63 @@ flowchart LR
   G --> H[Optional execute first task]
 ```
 
----
+### Bootstrap pack
+
+| File | Purpose |
+|---|---|
+| `intent.json` | Frozen goal, audience, platform, success metric, constraints |
+| `agent.md` | Blueprint (stack, roadmap, system prompt) |
+| `week1.md` | Checklist for v1 |
+| `security.md` | Practical threat-model guardrails |
+| `naive-vs-locked.md` | Proof: naive guess vs locked intent |
+| `cursor-rule.md` | Installed into `.cursor/rules/` to enforce scope |
+
+```mermaid
+flowchart TB
+  LOCK[Locked intent] --> WRITE[ProjectBootstrap]
+  WRITE --> I[intent.json]
+  WRITE --> A[agent.md]
+  WRITE --> W[week1.md]
+  WRITE --> S[security.md]
+  WRITE --> N[naive-vs-locked.md]
+  WRITE --> R[cursor-rule.md]
+  R --> CR[.cursor/rules/*.mdc]
+```
+
+## Clarification policy
+
+Full citations: [`docs/RESEARCH.md`](docs/RESEARCH.md)
+
+| Idea | Paper | Use in MetaIntent |
+|---|---|---|
+| Intent entropy | [Intent-Sim](https://arxiv.org/abs/2311.09469) | Proceed only when a hypothesis dominates |
+| Small set / rephrase | [CICC](https://aclanthology.org/2024.findings-naacl.156/) | ≤2 questions; else rephrase |
+| Ask-before-Plan | [CEP](https://arxiv.org/abs/2406.12639) | Clarify → lock → bootstrap → execute |
+| Split solution space | [Active Task Disambiguation](https://arxiv.org/abs/2502.04485) | Rank slots by solution-split utility |
+| Consistency before code | [ClarifyGPT](https://dl.acm.org/doi/10.1145/3660810) | Dual MVP sketches agree → proceed |
+| Missing variable Qs | [QuestBench](https://arxiv.org/abs/2503.22674) | Prefer the question that unlocks planning |
+| Req defects | [HumanEvalComm](https://dl.acm.org/doi/10.1145/3715109) / [Ambig-SWE](https://arxiv.org/html/2502.13069v2) | Tag incomplete / ambiguous / inconsistent |
+
+Hard product rule: **`MAX_CLARIFY_ROUNDS=2`** then lock.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Vague
+  Vague --> Policy: start / bootstrap
+  Policy --> Ask: entropy high / split needed
+  Ask --> Policy: answers (round ≤ 2)
+  Policy --> Lock: proceed OR max rounds
+  Policy --> Rephrase: too diffuse
+  Rephrase --> Vague
+  Lock --> Pack: write .metaintent
+  Pack --> [*]
+```
 
 ## Architecture
+
+MetaIntent is a **local-first** Node/TypeScript stack: web demo, npm CLI, and Cursor MCP all hit the same MetaLoop → lock → bootstrap core.
+
+### High-level system
 
 ```mermaid
 flowchart TB
@@ -120,126 +283,23 @@ flowchart LR
   CORE --> DISK[(.metaintent / metaintent-projects)]
 ```
 
----
+### Layer responsibilities
 
-## Clarification policy (research-inspired)
-
-Full citations: [`docs/RESEARCH.md`](docs/RESEARCH.md)
-
-| Idea | Paper | Use in MetaIntent |
-|------|-------|-------------------|
-| Intent entropy | [Intent-Sim](https://arxiv.org/abs/2311.09469) | Proceed only when a hypothesis dominates |
-| Small set / rephrase | [CICC](https://aclanthology.org/2024.findings-naacl.156/) | ≤2 questions; else rephrase |
-| Ask-before-Plan | [CEP](https://arxiv.org/abs/2406.12639) | Clarify → lock → bootstrap → execute |
-| Split solution space | [Active Task Disambiguation](https://arxiv.org/abs/2502.04485) | Rank slots by solution-split utility |
-| Consistency before code | [ClarifyGPT](https://dl.acm.org/doi/10.1145/3660810) | Dual MVP sketches agree → proceed |
-| Missing variable Qs | [QuestBench](https://arxiv.org/abs/2503.22674) | Prefer the question that unlocks planning |
-| Req defects | [HumanEvalComm](https://dl.acm.org/doi/10.1145/3715109) / [Ambig-SWE](https://arxiv.org/html/2502.13069v2) | Tag incomplete / ambiguous / inconsistent |
-
-Hard product rule: **`MAX_CLARIFY_ROUNDS=2`** then lock.
-
-```mermaid
-stateDiagram-v2
-  [*] --> Vague
-  Vague --> Policy: start / bootstrap
-  Policy --> Ask: entropy high / split needed
-  Ask --> Policy: answers (round ≤ 2)
-  Policy --> Lock: proceed OR max rounds
-  Policy --> Rephrase: too diffuse
-  Rephrase --> Vague
-  Lock --> Pack: write .metaintent
-  Pack --> [*]
-```
-
----
-
-## Bootstrap pack
-
-```mermaid
-flowchart TB
-  LOCK[Locked intent] --> WRITE[ProjectBootstrap]
-  WRITE --> I[intent.json]
-  WRITE --> A[agent.md]
-  WRITE --> W[week1.md]
-  WRITE --> S[security.md]
-  WRITE --> N[naive-vs-locked.md]
-  WRITE --> R[cursor-rule.md]
-  R --> CR[.cursor/rules/*.mdc]
-```
-
----
-
-## Quick start
-
-### Requirements
-
-- Node.js 20+
-- [Ollama](https://ollama.com) **or** NVIDIA NIM API key
-
-```bash
-ollama pull qwen2.5-coder:3b
-ollama pull qwen2.5-coder:7b
-```
-
-### Install from npm
-
-```bash
-npx metaintent bootstrap "study planner for exam week" --workspace
-# or
-npm install -g metaintent
-metaintent bootstrap "your idea" --workspace
-```
-
-### Install from source
-
-```bash
-git clone https://github.com/Hammaduddin561/MetaIntent.git
-cd MetaIntent
-npm install
-copy .env.example .env
-```
-
-### Cursor MCP (main product)
-
-`.cursor/mcp.json` is already set. Reload MCP in Cursor, then call:
-
-1. `metaintent_bootstrap` with your idea (`mode` defaults to `workspace`)  
-2. If it returns questions → answer once (or twice) via `answers`  
-3. Open **`.metaintent/`** and follow `intent.json` + `security.md`
-
-Other tools: `health` · `start` · `clarify` · `generate` · `execute` · `session`
-
-```bash
-npm run mcp             # manual stdio server
-npm run smoke:mcp       # tool list + health smoke
-npm run smoke:bootstrap # e2e .metaintent pack on disk
-npm run eval:golden     # clarification/lock quality suite
-```
-
-### CLI (source)
-
-```bash
-npm run cli -- bootstrap "study planner for exam week" --workspace --answers "web, students, 2 weeks, success=weekly plan done"
-```
-
-After `npm run build`, bin is `metaintent` (`package.json` → `dist/cli.js`).
-
-### Web demo
-
-```bash
-npm run local
-```
-
-Open **http://127.0.0.1:8787/** — demo UI + **Install** section. Serious workflow = MCP / CLI bootstrap.
-
-Publish / deploy steps: [`docs/PUBLISH.md`](docs/PUBLISH.md)
-
----
+| Layer | Role |
+|---|---|
+| **Frontend (`frontend/`)** | Install-first landing + optional demo chat |
+| **local-server** | HTTP API for demo + health |
+| **cli.ts** | `metaintent bootstrap` entry |
+| **mcp-server.ts** | Cursor MCP tools (bootstrap-first) |
+| **ClarificationPolicy** | ≤2 questions / rephrase / proceed |
+| **ProjectBootstrap** | Writes the `.metaintent` pack + Cursor rule |
+| **SecurityGuardrail** | Practical security notes in the pack |
+| **Adapters** | Ollama + NIM via `LLMAdapterFactory` |
 
 ## Backends
 
 | Mode | When | Config |
-|------|------|--------|
+|---|---|---|
 | **Ollama** (default) | Local / private | `PRIMARY_LLM_BACKEND=ollama` |
 | **NVIDIA NIM** | Web demo / stronger blueprints | `PRIMARY_LLM_BACKEND=nim` + `NVIDIA_API_KEY` |
 
@@ -255,8 +315,6 @@ flowchart LR
   O -->|fail + FALLBACK| N2[Fallback backend]
   N -->|fail + FALLBACK| O2[Fallback backend]
 ```
-
----
 
 ## API
 
@@ -289,9 +347,7 @@ sequenceDiagram
   S-->>U: artifacts + lockedIntent
 ```
 
----
-
-## Layout
+## Project layout
 
 ```text
 MetaIntent/
@@ -310,25 +366,37 @@ MetaIntent/
 │       ├── runBootstrap.ts
 │       └── AgentGenerator.ts
 ├── docs/
+│   ├── icon.png              # Brand mark (README)
 │   ├── RESEARCH.md
 │   ├── PUBLISH.md
-│   └── screenshots/
+│   └── screenshots/          # README gallery
 ├── .metaintent/              # Workspace pack (gitignored)
 ├── metaintent-projects/      # Demo packs (gitignored)
 ├── .cursor/mcp.json
 ├── vercel.json
+├── LICENSE
 └── .env.example
 ```
 
----
+## Stack
 
-## Screenshots
+| Layer | Tech |
+|---|---|
+| Runtime | Node 20+ · TypeScript |
+| Surfaces | Express local-server · npm CLI · MCP SDK |
+| LLMs | Ollama · NVIDIA NIM |
+| Frontend | Vanilla HTML/CSS/JS (`frontend/`) |
+| Package | [`metaintent` on npm](https://www.npmjs.com/package/metaintent) |
 
-| Home | Chat |
-|------|------|
-| ![Home](docs/screenshots/home.png) | ![Chat](docs/screenshots/chat.png) |
+## Troubleshooting
 
----
+| Symptom | Likely fix |
+|---|---|
+| `:8787` connection refused | `npm run local` |
+| Ollama unreachable | `ollama serve` + pull coder models |
+| NIM errors | Set `NVIDIA_API_KEY`; check `PRIMARY_LLM_BACKEND=nim` |
+| MCP tools missing | Reload Cursor MCP; confirm `.cursor/mcp.json` |
+| Empty `.metaintent/` | Run `npm run smoke:bootstrap` or CLI with `--workspace` |
 
 ## Contributing
 
@@ -337,8 +405,18 @@ MetaIntent/
 3. Keep scope inside locked intent when working under `.metaintent/`
 4. Open a PR with what changed and how you tested
 
----
-
 ## License
 
-MIT © Md Hammaduddin
+This project is licensed under the [MIT License](LICENSE).
+
+```
+MIT License
+
+Copyright (c) 2025 Md Hammaduddin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction...
+
+Full terms: see the LICENSE file in this repository.
+```
