@@ -1,4 +1,7 @@
-<h1 align="center">MetaIntent</h1>
+<h1 align="center">
+  <img src="docs/icon.svg" alt="" width="72" height="72" align="absmiddle" />
+  MetaIntent
+</h1>
 
 <p align="center">
   <strong>Vague idea, locked intent, project pack on disk</strong><br />
