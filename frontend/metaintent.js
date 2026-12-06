@@ -29,13 +29,8 @@ async function refreshBackendStatus() {
         if (!res.ok) throw new Error('health failed');
         const data = await res.json();
         const backend = data.backend || 'ollama';
-        const fast = data.models?.fast || data.models?.default || backend;
-        const short = String(fast).replace(':latest', '').replace(/^meta\//, '');
         const online = data.ok !== false;
-        const label =
-            backend === 'nim'
-                ? `NVIDIA NIM · ${short}`
-                : `Local Ollama · ${short}`;
+        const label = backend === 'nim' ? 'NVIDIA NIM' : 'Local Ollama';
         const badge = document.getElementById('poweredBadgeText');
         const chatStatus = document.getElementById('chatStatusText');
         if (badge) badge.textContent = online ? label : 'API offline · use npm';
