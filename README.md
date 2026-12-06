@@ -27,10 +27,6 @@
   <a href="#license"><img src="https://img.shields.io/badge/License-2ea44f?style=for-the-badge" alt="License" /></a>
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/banner.png" alt="MetaIntent banner" width="920" />
-</p>
-
 ## Overview
 
 MetaIntent is a **local-first** Intent → Project Bootstrap. Drop a vague idea, answer at most two high-value questions, **lock** an intent contract, then write a real project pack agents can follow — not another chat wrapper.
