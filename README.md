@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="docs/icon.png" alt="" width="72" height="72" align="absmiddle" />
+  <img src="https://raw.githubusercontent.com/Hammaduddin561/MetaIntent/main/docs/icon.png" alt="" width="72" height="72" align="absmiddle" />
   MetaIntent
 </h1>
 
@@ -53,13 +53,13 @@ Demo packs: `metaintent-projects/<slug>/` (`mode=pack`).
 <table>
   <tr>
     <td width="100%" valign="top">
-      <img src="docs/screenshots/home.png" alt="Home page" />
+      <img src="https://raw.githubusercontent.com/Hammaduddin561/MetaIntent/main/docs/screenshots/home.png" alt="Home page" />
       <p align="center"><sub>Home — lock the intent, ship the pack</sub></p>
     </td>
   </tr>
   <tr>
     <td width="100%" valign="top">
-      <img src="docs/screenshots/chat.png" alt="Demo chat" />
+      <img src="https://raw.githubusercontent.com/Hammaduddin561/MetaIntent/main/docs/screenshots/chat.png" alt="Demo chat" />
       <p align="center"><sub>Demo chat — ≤2 questions, then bootstrap</sub></p>
     </td>
   </tr>
