@@ -1,0 +1,270 @@
+/**
+ * Writes MetaIntent project pack:
+ * intent.json · agent.md · week1.md · security.md · naive-vs-locked.md · cursor-rule.md
+ *
+ * Modes:
+ * - pack: metaintent-projects/<slug>/
+ * - workspace: <root>/.metaintent/  (for real project use)
+ */
+
+import fs from 'fs';
+import path from 'path';
+import { LockedIntent } from './LockedIntent';
+import { AgentSpecification } from './AgentGenerator';
+import { SolutionSketch } from './ClarificationPolicy';
+import { buildSecurityGuardrail } from './SecurityGuardrail';
+import { ENV } from '../models/constants';
+
+export type BootstrapMode = 'pack' | 'workspace';
+
+export interface BootstrapArtifacts {
+  projectDir: string;
+  mode: BootstrapMode;
+  securityProfile: string;
+  files: {
+    intentJson: string;
+    agentMd: string;
+    week1Md: string;
+    securityMd: string;
+    cursorRuleMd: string;
+    naiveVsLockedMd: string;
+  };
+}
+
+export class ProjectBootstrap {
+  constructor(private workspaceRoot: string = ENV.WORKSPACE_ROOT) {}
+
+  async writeProjectPack(args: {
+    locked: LockedIntent;
+    agent: AgentSpecification;
+    executePreview?: string;
+    naiveSketch?: SolutionSketch | null;
+    mode?: BootstrapMode;
+  }): Promise<BootstrapArtifacts> {
+    const mode: BootstrapMode = args.mode || 'pack';
+    const slug = this.slugify(args.agent.name || args.locked.title || 'project');
+    const projectDir =
+      mode === 'workspace'
+        ? path.join(this.workspaceRoot, '.metaintent')
+        : path.join(this.workspaceRoot, 'metaintent-projects', slug);
+
+    fs.mkdirSync(projectDir, { recursive: true });
+
+    const guard = buildSecurityGuardrail(args.locked);
+    // Persist profile on locked copy written to disk
+    const lockedForDisk: LockedIntent = {
+      ...args.locked,
+      securityProfile: guard.profile,
+    };
+
+    const intentJson = path.join(projectDir, 'intent.json');
+    const agentMd = path.join(projectDir, 'agent.md');
+    const week1Md = path.join(projectDir, 'week1.md');
+    const securityMd = path.join(projectDir, 'security.md');
+    const cursorRuleMd = path.join(projectDir, 'cursor-rule.md');
+    const naiveVsLockedMd = path.join(projectDir, 'naive-vs-locked.md');
+
+    fs.writeFileSync(intentJson, JSON.stringify(lockedForDisk, null, 2), 'utf8');
+    fs.writeFileSync(agentMd, this.renderAgentMarkdown(lockedForDisk, args.agent), 'utf8');
+    fs.writeFileSync(week1Md, this.renderWeek1(lockedForDisk, args.agent, args.executePreview), 'utf8');
+    fs.writeFileSync(securityMd, guard.markdown, 'utf8');
+    fs.writeFileSync(
+      cursorRuleMd,
+      this.renderCursorRule(lockedForDisk, args.agent, guard.cursorBullets),
+      'utf8'
+    );
+    fs.writeFileSync(
+      naiveVsLockedMd,
+      this.renderNaiveVsLocked(lockedForDisk, args.agent, args.naiveSketch || null),
+      'utf8'
+    );
+
+    // Workspace mode: also drop a short pointer at repo root
+    if (mode === 'workspace') {
+      const pointer = path.join(this.workspaceRoot, 'METAINTENT.md');
+      fs.writeFileSync(
+        pointer,
+        `# MetaIntent\n\nLocked pack lives in \`.metaintent/\`.\n\n- Intent: \`.metaintent/intent.json\`\n- Security: \`.metaintent/security.md\`\n- Proof: \`.metaintent/naive-vs-locked.md\`\n\nCursor should treat \`intent.json\` as source of truth.\n`,
+        'utf8'
+      );
+    }
+
+    return {
+      projectDir,
+      mode,
+      securityProfile: guard.profile,
+      files: { intentJson, agentMd, week1Md, securityMd, cursorRuleMd, naiveVsLockedMd },
+    };
+  }
+
+  private renderNaiveVsLocked(
+    locked: LockedIntent,
+    agent: AgentSpecification,
+    naive: SolutionSketch | null
+  ): string {
+    return `# Naive plan vs locked intent
+
+This file is the product proof: what a model might have assumed **before** clarification vs what MetaIntent locked.
+
+## Without MetaIntent (naive sketch)
+${
+  naive
+    ? `- MVP guess: ${naive.mvp}
+- Stack hint: \`${naive.stackHint}\`
+- Critical unknowns then: ${naive.criticalSlots.join(', ') || 'n/a'}`
+    : '- (no naive sketch captured — intent was clear on first pass)'
+}
+
+## With MetaIntent (locked)
+- Title: ${locked.title}
+- Goal: ${locked.goal}
+- Audience: ${locked.audience}
+- Platform: ${locked.platform}
+- Timeline: ${locked.timeline}
+- Success metric: ${locked.successMetric}
+- Constraints: ${locked.constraints.join('; ')}
+- Security profile: ${locked.securityProfile || 'n/a'}
+- Entropy at lock: ${locked.policy.entropy} · confidence ${locked.policy.maxConfidence}
+
+## Locked blueprint summary
+- Agent: ${agent.name}
+- Purpose: ${agent.purpose}
+- Stack: ${(agent.techStack || []).join(', ') || 'see agent.md'}
+
+## Why this matters
+Advanced models still **guess** under ambiguity. MetaIntent forces a short Ask-before-Plan loop, then freezes scope so Cursor/build agents do not silently expand the project.
+`;
+  }
+
+  private renderAgentMarkdown(locked: LockedIntent, agent: AgentSpecification): string {
+    return `# ${agent.name}
+
+> Generated by MetaIntent · locked ${locked.lockedAt}
+
+## Goal
+${locked.goal}
+
+## Purpose
+${agent.purpose}
+
+## Audience / platform
+- Audience: ${locked.audience}
+- Platform: ${locked.platform}
+- Timeline: ${locked.timeline}
+- Success metric: ${locked.successMetric}
+- Security profile: ${locked.securityProfile || 'see security.md'}
+
+## MVP in
+${(locked.mvpScope.length ? locked.mvpScope : agent.scope.included).map((x) => `- ${x}`).join('\n')}
+
+## Out of scope
+${(locked.outOfScope.length ? locked.outOfScope : agent.scope.excluded).map((x) => `- ${x}`).join('\n')}
+
+## Constraints
+${locked.constraints.map((c) => `- ${c}`).join('\n')}
+
+## Tech stack
+${(agent.techStack || []).map((t) => `- ${t}`).join('\n') || '- (decide during week 1)'}
+
+## Capabilities
+${agent.capabilities.map((c) => `- ${c}`).join('\n')}
+
+## Roadmap
+${(agent.roadmap || []).map((r, i) => `${i + 1}. ${r}`).join('\n')}
+
+## Risks
+${(agent.risks || []).map((r) => `- ${r}`).join('\n') || '- Scope creep'}
+
+## System prompt (for the build agent)
+\`\`\`
+${agent.systemPrompt}
+\`\`\`
+
+## Starter outline
+${agent.starterOutline || '_None_'}
+`;
+  }
+
+  private renderWeek1(
+    locked: LockedIntent,
+    agent: AgentSpecification,
+    executePreview?: string
+  ): string {
+    const tasks = agent.firstTasks?.length
+      ? agent.firstTasks
+      : ['Define MVP checklist', 'Scaffold project', 'Ship thinnest demo that hits success metric'];
+
+    return `# Week-1 plan — ${agent.name}
+
+**Success metric:** ${locked.successMetric}  
+**Timeline:** ${locked.timeline}  
+**Security profile:** ${locked.securityProfile || 'see security.md'}
+
+## Do this week
+${tasks.map((t) => `- [ ] ${t}`).join('\n')}
+- [ ] Skim \`.metaintent/security.md\` (or \`security.md\`) and apply must-do checks
+
+## Deliverables
+${(agent.deliverables || ['Working MVP demo', 'Short README']).map((d) => `- ${d}`).join('\n')}
+
+${executePreview ? `## First execute preview\n\n${executePreview}\n` : ''}
+`;
+  }
+
+  private renderCursorRule(
+    locked: LockedIntent,
+    agent: AgentSpecification,
+    securityBullets: string[]
+  ): string {
+    return `# MetaIntent enforcement — ${agent.name}
+
+You are building under a **locked MetaIntent contract**. Violating it is a bug.
+
+## Source of truth
+- Read \`.metaintent/intent.json\` or \`intent.json\` before expanding scope.
+- Success metric to optimize for: **${locked.successMetric}**
+- Goal: ${locked.goal}
+- Audience: ${locked.audience} · Platform: ${locked.platform} · Timeline: ${locked.timeline}
+
+## Hard rules
+1. Do **not** expand scope without updating intent.json first.
+2. Out of scope: ${locked.outOfScope.join('; ')}
+3. Prefer tech stack in agent.md unless blocked.
+4. Optimize for a demo that proves the success metric — not completeness.
+5. Security:
+${securityBullets.map((b) => `   - ${b}`).join('\n')}
+
+## When unsure
+Ask to update intent.json rather than inventing features (payments, social, AI chat, admin panels) that are not required for the success metric.
+`;
+  }
+
+  /** Copy generated rule into workspace .cursor/rules/ */
+  installCursorRule(cursorRulePath: string, agentName: string): string | null {
+    try {
+      const rulesDir = path.join(this.workspaceRoot, '.cursor', 'rules');
+      fs.mkdirSync(rulesDir, { recursive: true });
+      const dest = path.join(rulesDir, `metaintent-${this.slugify(agentName)}.mdc`);
+      const body = fs.readFileSync(cursorRulePath, 'utf8');
+      fs.writeFileSync(
+        dest,
+        `---\ndescription: MetaIntent locked scope + security for ${agentName}\nglobs:\nalwaysApply: true\n---\n\n${body}`,
+        'utf8'
+      );
+      return dest;
+    } catch (error) {
+      console.error('installCursorRule failed:', error);
+      return null;
+    }
+  }
+
+  private slugify(name: string): string {
+    return (
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 48) || `project-${Date.now()}`
+    );
+  }
+}

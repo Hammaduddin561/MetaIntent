@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "metaintent": {
+      "command": "npm",
+      "args": ["run", "mcp"],
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PRIMARY_LLM_BACKEND": "ollama",
+        "FALLBACK_LLM_BACKEND": "ollama",
+        "OLLAMA_BASE_URL": "http://127.0.0.1:11434",
+        "OLLAMA_MODEL_FAST": "qwen2.5-coder:3b",
+        "OLLAMA_MODEL_QUALITY": "qwen2.5-coder:7b"
+      }
+    }
+  }
+}

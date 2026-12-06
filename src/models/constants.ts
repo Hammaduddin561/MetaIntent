@@ -1,105 +1,81 @@
-// Constants for MetaIntent Agent
+// MetaIntent configuration — Ollama (local) + NVIDIA NIM (hosted)
 
-import { RetryConfig } from './types';
+import 'dotenv/config';
+import { LLMBackend, RetryConfig } from './types';
 
-// Environment variables
+export type ModelRole = 'fast' | 'quality' | 'embed';
+
+function asBackend(value: string | undefined, fallback: LLMBackend): LLMBackend {
+  if (value === 'nim' || value === 'ollama') return value;
+  return fallback;
+}
+
+/** Max user clarify turns before MetaIntent locks intent and moves to plan */
+export const MAX_CLARIFY_ROUNDS = Number(process.env.MAX_CLARIFY_ROUNDS || 2);
+
 export const ENV = {
-  AWS_REGION: process.env.AWS_REGION || 'us-east-1',
-  SESSION_TABLE_NAME: process.env.SESSION_TABLE_NAME || 'MetaIntent-Sessions',
-  CACHE_BUCKET_NAME: process.env.CACHE_BUCKET_NAME || 'metaintent-cache',
-  LOG_BUCKET_NAME: process.env.LOG_BUCKET_NAME || 'metaintent-logs',
-  BEDROCK_MODEL_ID: process.env.BEDROCK_MODEL_ID || 'meta.llama3-8b-instruct-v1:0',
-  NIM_ENDPOINT_NAME: process.env.NIM_ENDPOINT_NAME || 'metaintent-nim',
-  PRIMARY_LLM_BACKEND: (process.env.PRIMARY_LLM_BACKEND || 'bedrock') as 'bedrock' | 'nim',
-  FALLBACK_LLM_BACKEND: (process.env.FALLBACK_LLM_BACKEND || 'nim') as 'bedrock' | 'nim',
+  PORT: Number(process.env.PORT || 8787),
+
+  // Where project packs are written (MCP bootstrap / API bootstrap)
+  WORKSPACE_ROOT: process.env.METAINTENT_WORKSPACE || process.cwd(),
+
+  // Local Ollama
+  OLLAMA_BASE_URL: process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434',
+  OLLAMA_MODEL: process.env.OLLAMA_MODEL || 'qwen2.5-coder:3b',
+  OLLAMA_MODEL_FAST: process.env.OLLAMA_MODEL_FAST || 'qwen2.5-coder:3b',
+  OLLAMA_MODEL_QUALITY: process.env.OLLAMA_MODEL_QUALITY || 'qwen2.5-coder:7b',
+  OLLAMA_MODEL_EMBED: process.env.OLLAMA_MODEL_EMBED || 'nomic-embed-text:latest',
+  OLLAMA_TIMEOUT_MS: Number(process.env.OLLAMA_TIMEOUT_MS || 60000),
+
+  // NVIDIA NIM (OpenAI-compatible)
+  NVIDIA_API_KEY: process.env.NVIDIA_API_KEY || '',
+  NIM_BASE_URL: process.env.NIM_BASE_URL || 'https://integrate.api.nvidia.com/v1',
+  NIM_MODEL: process.env.NIM_MODEL || 'meta/llama-3.1-8b-instruct',
+  NIM_MODEL_FAST: process.env.NIM_MODEL_FAST || 'meta/llama-3.1-8b-instruct',
+  NIM_MODEL_QUALITY:
+    process.env.NIM_MODEL_QUALITY || 'meta/llama-3.1-70b-instruct',
+  NIM_TIMEOUT_MS: Number(process.env.NIM_TIMEOUT_MS || 90000),
+
+  PRIMARY_LLM_BACKEND: asBackend(process.env.PRIMARY_LLM_BACKEND, 'ollama'),
+  FALLBACK_LLM_BACKEND: asBackend(process.env.FALLBACK_LLM_BACKEND, 'ollama'),
 };
 
-// Retry configuration
+export function resolveModelForRole(
+  role: ModelRole = 'fast',
+  backend: LLMBackend = ENV.PRIMARY_LLM_BACKEND
+): string {
+  if (backend === 'nim') {
+    switch (role) {
+      case 'quality':
+        return ENV.NIM_MODEL_QUALITY;
+      case 'embed':
+        // NIM catalog is chat-first; reuse fast model if someone asks embed
+        return ENV.NIM_MODEL_FAST;
+      case 'fast':
+      default:
+        return ENV.NIM_MODEL_FAST || ENV.NIM_MODEL;
+    }
+  }
+
+  switch (role) {
+    case 'quality':
+      return ENV.OLLAMA_MODEL_QUALITY;
+    case 'embed':
+      return ENV.OLLAMA_MODEL_EMBED;
+    case 'fast':
+    default:
+      return ENV.OLLAMA_MODEL_FAST || ENV.OLLAMA_MODEL;
+  }
+}
+
 export const DEFAULT_RETRY_CONFIG: RetryConfig = {
-  maxAttempts: 3,
-  initialDelay: 1000,
-  maxDelay: 10000,
+  maxAttempts: 2,
+  initialDelay: 500,
+  maxDelay: 4000,
   backoffMultiplier: 2,
 };
 
-// Session TTL (24 hours in seconds)
-export const SESSION_TTL_SECONDS = 24 * 60 * 60;
-
-// Cache TTL (1 hour in seconds)
-export const CACHE_TTL_SECONDS = 60 * 60;
-
-// LLM cost estimates (per 1K tokens)
-export const LLM_COSTS = {
-  BEDROCK_CLAUDE_INPUT: 0.003,  // $3 per 1M input tokens
-  BEDROCK_CLAUDE_OUTPUT: 0.015, // $15 per 1M output tokens
-  NIM_INPUT: 0.002,              // Estimated
-  NIM_OUTPUT: 0.010,             // Estimated
-};
-
-// Budget threshold (80% of $100)
-export const BUDGET_ALERT_THRESHOLD = 80;
-
-// Default LLM configuration
 export const DEFAULT_LLM_CONFIG = {
-  maxTokens: 1024,
+  maxTokens: 768,
   temperature: 0.7,
-};
-
-// Prompt templates
-export const PROMPTS = {
-  INTENT_CLASSIFICATION: `You are an intent classifier for an onboarding system. Analyze the user input and determine their intent.
-
-User input: {input}
-Session context: {context}
-
-Respond with JSON:
-{
-  "intent": "verify_identity" | "provide_info" | "clarify" | "complete",
-  "confidence": 0.0-1.0,
-  "extractedData": {},
-  "nextAction": "description of next step"
-}`,
-
-  IDENTITY_EXTRACTION: `Extract identity information from the user input.
-
-User input: {input}
-
-Extract and respond with JSON:
-{
-  "name": "full name",
-  "dob": "date of birth (YYYY-MM-DD)",
-  "documentId": "ID number",
-  "confidence": 0.0-1.0,
-  "missingFields": ["field1", "field2"]
-}`,
-
-  API_CHAIN_PLANNING: `You are an API orchestrator. Plan a sequence of API calls to achieve the goal.
-
-Goal: {goal}
-Available APIs: {apis}
-Context: {context}
-
-Respond with JSON array of API calls:
-[
-  {
-    "apiName": "api_name",
-    "endpoint": "url",
-    "method": "GET|POST",
-    "params": {}
-  }
-]`,
-};
-
-// Static responses for fallback
-export const STATIC_RESPONSES = {
-  IDENTITY_VERIFICATION_PROMPT: {
-    intent: 'verify_identity',
-    confidence: 0.8,
-    nextAction: 'Please provide your full name, date of birth, and document ID',
-  },
-  CLARIFICATION_PROMPT: {
-    intent: 'clarify',
-    confidence: 0.9,
-    nextAction: 'Could you please provide more information?',
-  },
 };

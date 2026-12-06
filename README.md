@@ -1,276 +1,344 @@
 <div align="center">
 
-![MetaIntent Banner](banner.png)
+![MetaIntent Banner](docs/screenshots/banner.png)
 
-# 🤖 MetaIntent
+# MetaIntent
 
-### Self-Evolving AI Agent System with AWS Bedrock & NVIDIA NIM
+**Vague idea → locked intent → project pack on disk**
 
-[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-View_Site-00D9FF?style=for-the-badge)](https://main.d2hb7u72uflrkw.amplifyapp.com/)
-[![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/Hammaduddin561/MetaIntent)
-[![TypeScript](https://img.shields.io/badge/TypeScript-62.1%25-3178C6?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
-[![AWS](https://img.shields.io/badge/AWS-Bedrock-FF9900?style=for-the-badge&logo=amazonaws)](https://aws.amazon.com/bedrock/)
+Local-first **Intent → Project Bootstrap** for Cursor (MCP), npm CLI, and a web demo.  
+Not another chat wrapper — clarify ≤2, lock a contract, write files agents can follow.
 
-*Turn vague ideas into clear actions. MetaIntent clarifies ambiguity, generates custom agents, and helps you achieve your goals.*
+[![npm](https://img.shields.io/npm/v/metaintent.svg)](https://www.npmjs.com/package/metaintent)
+[![Ollama](https://img.shields.io/badge/LLM-Ollama-black)](https://ollama.com)
+[![NIM](https://img.shields.io/badge/LLM-NVIDIA%20NIM-76B900)](https://build.nvidia.com)
+[![MCP](https://img.shields.io/badge/Cursor-MCP-blue)](https://modelcontextprotocol.io)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6)](https://www.typescriptlang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-[Features](#-features) • [Architecture](#️-architecture) • [Quick Start](#-quick-start)
-
-</div>
-
----
-
-## 📸 Screenshots
-
-<div align="center">
-
-<table>
-<tr>
-<td width="50%">
-<img src="screenshot-home.png" alt="MetaIntent Home" />
-<p><em>Clean, modern landing page with gradient design</em></p>
-</td>
-<td width="50%">
-<img src="screenshot-chat.png" alt="MetaIntent Chat Interface" />
-<p><em>Interactive AI chat with real-time metrics</em></p>
-</td>
-</tr>
-</table>
+[npm package](https://www.npmjs.com/package/metaintent) · [GitHub](https://github.com/Hammaduddin561/MetaIntent)
 
 </div>
 
 ---
 
-## 🌟 Features
+## Why this exists
 
-<table>
-<tr>
-<td width="50%">
+Advanced models still **guess** when the goal is vague. MetaIntent forces a short Ask-before-Plan loop (≤2 answers), **locks** an intent contract, then writes a real project pack + security guardrails:
 
-### 🎯 **Intelligent Intent Understanding**
-- Advanced ambiguity detection
-- Context-aware clarification
-- Goal-oriented conversation flow
+| File | Purpose |
+|------|---------|
+| `intent.json` | Frozen goal, audience, platform, success metric, constraints |
+| `agent.md` | Blueprint (stack, roadmap, system prompt) |
+| `week1.md` | Checklist for v1 |
+| `security.md` | Threat-model guardrails (practical — not “quantum / unbreakable RE”) |
+| `naive-vs-locked.md` | Proof: naive guess vs locked intent |
+| `cursor-rule.md` | Installed into `.cursor/rules/` to enforce scope |
 
-### 🔄 **Self-Evolving Agents**
-- Dynamic agent generation
-- Autonomous API orchestration
-- Adaptive task execution
-
-</td>
-<td width="50%">
-
-### 🚀 **Multi-Modal Support**
-- Voice input processing
-- Document upload & analysis
-- Text-based interactions
-
-### ⚡ **Optimized Performance**
-- Low-bandwidth optimization
-- Aggressive caching strategy
-- Cost-efficient
-
-</td>
-</tr>
-</table>
+Default output (project use): **`.metaintent/`** in the workspace (`mode=workspace`).  
+Demo packs: `metaintent-projects/<slug>/` (`mode=pack`).
 
 ---
 
-## 🏗️ Architecture
+## Product loop
+
+```text
+idea → clarify (≤2) → lock intent → bootstrap files → (optional) execute first task
+```
+
+Hero MCP tool: **`metaintent_bootstrap`**
 
 ```mermaid
-graph TB
-    A[User Input] --> B[API Gateway]
-    B --> C[MetaIntent Engine]
-    C --> D{Ambiguity?}
-    D -->|Yes| E[Clarification Loop]
-    D -->|No| F[Agent Generator]
-    E --> C
-    F --> G[Sub-Agent Orchestrator]
-    G --> H[AWS Bedrock]
-    G --> I[NVIDIA NIM]
-    H --> J[Goal Execution]
-    I --> J
-    J --> K[Response]
+flowchart LR
+  A[Vague idea] --> B{ClarificationPolicy}
+  B -->|clear enough| C[Lock intent.json]
+  B -->|≤2 questions| D[User answers]
+  D --> B
+  B -->|rephrase / budget| C
+  C --> E[ProjectBootstrap]
+  E --> F[.metaintent pack]
+  F --> G[Cursor rule + security.md]
+  G --> H[Optional execute first task]
 ```
-
-### Tech Stack
-
-<div align="center">
-
-| Component | Technology |
-|-----------|-----------|
-| **Frontend** | HTML5, CSS3, Vanilla JavaScript |
-| **Backend** | TypeScript, AWS Lambda |
-| **AI Models** | AWS Bedrock (Claude 3.5), NVIDIA NIM |
-| **API Gateway** | AWS API Gateway |
-| **State Management** | AWS DynamoDB with TTL |
-| **Storage** | AWS S3 (caching & logs) |
-| **Deployment** | AWS Amplify, SAM |
-
-</div>
 
 ---
 
-## 🚀 Quick Start
+## Architecture
 
-### Prerequisites
+```mermaid
+flowchart TB
+  subgraph Surfaces
+    WEB[Web demo<br/>frontend + local-server]
+    CLI[npm CLI<br/>metaintent bootstrap]
+    MCP[Cursor MCP<br/>mcp-server.ts]
+  end
 
-```bash
-# Required tools
-- Node.js 20+
-- AWS CLI configured
-- AWS SAM CLI (optional)
+  subgraph Core
+    MLB[MetaLoopEngine]
+    CP[ClarificationPolicy]
+    LI[LockedIntent]
+    PB[ProjectBootstrap]
+    SG[SecurityGuardrail]
+    AG[AgentGenerator]
+  end
+
+  subgraph LLMs
+    FAC[LLMAdapterFactory]
+    OLL[OllamaAdapter]
+    NIM[NIMAdapter]
+  end
+
+  WEB --> MLB
+  CLI --> MLB
+  MCP --> MLB
+  MLB --> CP
+  MLB --> LI
+  LI --> PB
+  PB --> SG
+  PB --> AG
+  MLB --> FAC
+  AG --> FAC
+  FAC --> OLL
+  FAC --> NIM
 ```
 
-### Installation
+### Runtime surfaces
+
+```mermaid
+flowchart LR
+  U[User] --> W[Browser :8787]
+  U --> C[npx metaintent]
+  U --> K[Cursor IDE]
+
+  W --> S[local-server.ts]
+  C --> CLI[cli.ts]
+  K --> M[mcp-server.ts stdio]
+
+  S --> CORE[MetaLoop + Bootstrap]
+  CLI --> CORE
+  M --> CORE
+  CORE --> DISK[(.metaintent / metaintent-projects)]
+```
+
+---
+
+## Clarification policy (research-inspired)
+
+Full citations: [`docs/RESEARCH.md`](docs/RESEARCH.md)
+
+| Idea | Paper | Use in MetaIntent |
+|------|-------|-------------------|
+| Intent entropy | [Intent-Sim](https://arxiv.org/abs/2311.09469) | Proceed only when a hypothesis dominates |
+| Small set / rephrase | [CICC](https://aclanthology.org/2024.findings-naacl.156/) | ≤2 questions; else rephrase |
+| Ask-before-Plan | [CEP](https://arxiv.org/abs/2406.12639) | Clarify → lock → bootstrap → execute |
+| Split solution space | [Active Task Disambiguation](https://arxiv.org/abs/2502.04485) | Rank slots by solution-split utility |
+| Consistency before code | [ClarifyGPT](https://dl.acm.org/doi/10.1145/3660810) | Dual MVP sketches agree → proceed |
+| Missing variable Qs | [QuestBench](https://arxiv.org/abs/2503.22674) | Prefer the question that unlocks planning |
+| Req defects | [HumanEvalComm](https://dl.acm.org/doi/10.1145/3715109) / [Ambig-SWE](https://arxiv.org/html/2502.13069v2) | Tag incomplete / ambiguous / inconsistent |
+
+Hard product rule: **`MAX_CLARIFY_ROUNDS=2`** then lock.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Vague
+  Vague --> Policy: start / bootstrap
+  Policy --> Ask: entropy high / split needed
+  Ask --> Policy: answers (round ≤ 2)
+  Policy --> Lock: proceed OR max rounds
+  Policy --> Rephrase: too diffuse
+  Rephrase --> Vague
+  Lock --> Pack: write .metaintent
+  Pack --> [*]
+```
+
+---
+
+## Bootstrap pack
+
+```mermaid
+flowchart TB
+  LOCK[Locked intent] --> WRITE[ProjectBootstrap]
+  WRITE --> I[intent.json]
+  WRITE --> A[agent.md]
+  WRITE --> W[week1.md]
+  WRITE --> S[security.md]
+  WRITE --> N[naive-vs-locked.md]
+  WRITE --> R[cursor-rule.md]
+  R --> CR[.cursor/rules/*.mdc]
+```
+
+---
+
+## Quick start
+
+### Requirements
+
+- Node.js 20+
+- [Ollama](https://ollama.com) **or** NVIDIA NIM API key
 
 ```bash
-# Clone the repository
+ollama pull qwen2.5-coder:3b
+ollama pull qwen2.5-coder:7b
+```
+
+### Install from npm
+
+```bash
+npx metaintent bootstrap "study planner for exam week" --workspace
+# or
+npm install -g metaintent
+metaintent bootstrap "your idea" --workspace
+```
+
+### Install from source
+
+```bash
 git clone https://github.com/Hammaduddin561/MetaIntent.git
 cd MetaIntent
-
-# Install dependencies
 npm install
-
-# Configure environment
-cp .env.example .env
-# Edit .env with your AWS credentials
+copy .env.example .env
 ```
 
-### Local Development
+### Cursor MCP (main product)
+
+`.cursor/mcp.json` is already set. Reload MCP in Cursor, then call:
+
+1. `metaintent_bootstrap` with your idea (`mode` defaults to `workspace`)  
+2. If it returns questions → answer once (or twice) via `answers`  
+3. Open **`.metaintent/`** and follow `intent.json` + `security.md`
+
+Other tools: `health` · `start` · `clarify` · `generate` · `execute` · `session`
 
 ```bash
-# Build the project
-npm run build
-
-# Start local server
-sam local start-api
-
-# Or use simple Python server for frontend
-python -m http.server 8000
+npm run mcp             # manual stdio server
+npm run smoke:mcp       # tool list + health smoke
+npm run smoke:bootstrap # e2e .metaintent pack on disk
+npm run eval:golden     # clarification/lock quality suite
 ```
 
-### Deploy to AWS
+### CLI (source)
 
 ```bash
-# Automated deployment
-npm run deploy
+npm run cli -- bootstrap "study planner for exam week" --workspace --answers "web, students, 2 weeks, success=weekly plan done"
+```
 
-# Manual SAM deployment
-sam build
-sam deploy --guided
+After `npm run build`, bin is `metaintent` (`package.json` → `dist/cli.js`).
+
+### Web demo
+
+```bash
+npm run local
+```
+
+Open **http://127.0.0.1:8787/** — demo UI + **Install** section. Serious workflow = MCP / CLI bootstrap.
+
+Publish / deploy steps: [`docs/PUBLISH.md`](docs/PUBLISH.md)
+
+---
+
+## Backends
+
+| Mode | When | Config |
+|------|------|--------|
+| **Ollama** (default) | Local / private | `PRIMARY_LLM_BACKEND=ollama` |
+| **NVIDIA NIM** | Web demo / stronger blueprints | `PRIMARY_LLM_BACKEND=nim` + `NVIDIA_API_KEY` |
+
+NIM key: [build.nvidia.com/settings](https://build.nvidia.com/settings)
+
+Optional fallback: `FALLBACK_LLM_BACKEND=ollama` if NIM fails.
+
+```mermaid
+flowchart LR
+  REQ[LLM request] --> F[LLMAdapterFactory]
+  F -->|PRIMARY=ollama| O[Ollama]
+  F -->|PRIMARY=nim| N[NVIDIA NIM]
+  O -->|fail + FALLBACK| N2[Fallback backend]
+  N -->|fail + FALLBACK| O2[Fallback backend]
 ```
 
 ---
 
-## 📁 Project Structure
+## API
 
+```bash
+curl http://127.0.0.1:8787/health
+
+curl -X POST http://127.0.0.1:8787/metaintent ^
+  -H "Content-Type: application/json" ^
+  -d "{\"action\":\"bootstrap\",\"input\":\"Study planner for exam week\",\"answers\":\"Web app for students, 2 weeks, success = weekly plan done\"}"
 ```
+
+Actions: `bootstrap` · `start` · `clarify` · `generate` · `execute` · `replay` · `intent-map`
+
+```mermaid
+sequenceDiagram
+  participant U as Client
+  participant S as local-server
+  participant M as MetaLoopEngine
+  participant P as ProjectBootstrap
+  U->>S: POST /metaintent action=bootstrap
+  S->>M: clarify / lock
+  M-->>S: locked intent OR questions
+  alt questions
+    S-->>U: clarify (≤2)
+    U->>S: answers
+    S->>M: continue
+  end
+  S->>P: write pack
+  P-->>S: .metaintent paths
+  S-->>U: artifacts + lockedIntent
+```
+
+---
+
+## Layout
+
+```text
 MetaIntent/
-├── 📄 index.html              # Main website
-├── 🎨 style.css               # Styling
-├── ⚡ script.js               # Client-side logic
-├── 🖼️ metaintent_logo.png     # Logo assets
-├── 📋 amplify.yml             # AWS Amplify config
-├── 📦 src/
-│   ├── adapters/              # LLM backend adapters
-│   │   ├── BedrockAdapter.ts
-│   │   ├── NIMAdapter.ts
-│   │   └── LLMAdapterFactory.ts
-│   ├── lambdas/               # Lambda handlers
-│   │   ├── metaintent.ts
-│   │   ├── intent.ts
-│   │   ├── chain.ts
-│   │   └── router.ts
-│   ├── services/              # Core services
-│   │   ├── MetaLoopEngine.ts
-│   │   ├── AmbiguityDetector.ts
-│   │   ├── AgentGenerator.ts
-│   │   └── SubAgentOrchestrator.ts
-│   ├── models/                # Type definitions
-│   └── utils/                 # Utilities (cache, retry, logger)
-├── 🚀 lambda-deploy/          # Lambda deployment
-├── ⚛️ metaintent-webapp/      # React webapp
-└── 📚 README.md               # This file
+├── frontend/                 # Demo UI (install-first + bootstrap chat)
+├── src/
+│   ├── cli.ts                # metaintent bootstrap CLI
+│   ├── mcp-server.ts         # Cursor MCP (bootstrap-first)
+│   ├── local-server.ts       # Web + API
+│   ├── adapters/             # Ollama + NIM
+│   └── services/
+│       ├── ClarificationPolicy.ts
+│       ├── MetaLoopEngine.ts
+│       ├── LockedIntent.ts
+│       ├── SecurityGuardrail.ts
+│       ├── ProjectBootstrap.ts
+│       ├── runBootstrap.ts
+│       └── AgentGenerator.ts
+├── docs/
+│   ├── RESEARCH.md
+│   ├── PUBLISH.md
+│   └── screenshots/
+├── .metaintent/              # Workspace pack (gitignored)
+├── metaintent-projects/      # Demo packs (gitignored)
+├── .cursor/mcp.json
+├── vercel.json
+└── .env.example
 ```
 
 ---
 
-## 💡 How It Works
+## Screenshots
 
-1. **Input Processing**: Accept voice, text, or document input
-2. **Ambiguity Detection**: Identify unclear or incomplete requests
-3. **Clarification Loop**: Engage in conversation to refine intent
-4. **Agent Generation**: Create specialized sub-agents for specific tasks
-5. **Orchestration**: Coordinate multiple agents and API calls
-6. **Execution**: Deliver results with graceful fallback handling
+| Home | Chat |
+|------|------|
+| ![Home](docs/screenshots/home.png) | ![Chat](docs/screenshots/chat.png) |
 
 ---
 
-## 🧪 Testing
+## Contributing
 
-### Test the Live API
-
-```bash
-curl -X POST https://main.d2hb7u72uflrkw.amplifyapp.com/api/onboard \
-  -H "Content-Type: application/json" \
-  -d '{"input": "Help me build a website", "modality": "text"}'
-```
-
-### Local Testing
-
-```bash
-# Run tests
-npm test
-
-# Test specific lambda
-sam local invoke MetaIntentFunction --event events/test-event.json
-```
+1. Fork + branch from `main`
+2. `npm install` · `npm run smoke:bootstrap`
+3. Keep scope inside locked intent when working under `.metaintent/`
+4. Open a PR with what changed and how you tested
 
 ---
 
-## 📄 License
+## License
 
-This project is licensed under the MIT License.
-
-```
-MIT License
-
-Copyright (c) 2025 Md Hammaduddin
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
----
-
-<div align="center">
-
-### ⭐ Star this repo if you find it helpful!
-
-Made with ❤️ using AWS Bedrock & NVIDIA NIM
--
-[📝 Report Bug](https://github.com/Hammaduddin561/MetaIntent/issues) • [💡 Request Feature](https://github.com/Hammaduddin561/MetaIntent/issues)
-
-</div>
+MIT © Md Hammaduddin

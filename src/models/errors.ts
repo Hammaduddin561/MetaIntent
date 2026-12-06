@@ -1,4 +1,4 @@
-// Custom error classes for MetaIntent Agent
+// Error classes for MetaIntent
 
 export class MetaIntentError extends Error {
   constructor(
@@ -34,17 +34,6 @@ export class LLMServiceUnavailableError extends MetaIntentError {
   }
 }
 
-export class APIError extends MetaIntentError {
-  constructor(
-    message: string,
-    public readonly apiName: string,
-    statusCode: number = 500
-  ) {
-    super(message, 'API_ERROR', statusCode, true);
-    this.name = 'APIError';
-  }
-}
-
 export class ValidationError extends MetaIntentError {
   constructor(message: string, public readonly field?: string) {
     super(message, 'VALIDATION_ERROR', 400, false);
@@ -56,26 +45,5 @@ export class SessionNotFoundError extends MetaIntentError {
   constructor(sessionId: string) {
     super(`Session not found: ${sessionId}`, 'SESSION_NOT_FOUND', 404, false);
     this.name = 'SessionNotFoundError';
-  }
-}
-
-export class DynamoDBError extends MetaIntentError {
-  constructor(message: string) {
-    super(message, 'DYNAMODB_ERROR', 500, true);
-    this.name = 'DynamoDBError';
-  }
-}
-
-export class S3Error extends MetaIntentError {
-  constructor(message: string) {
-    super(message, 'S3_ERROR', 500, true);
-    this.name = 'S3Error';
-  }
-}
-
-export class CacheError extends MetaIntentError {
-  constructor(message: string) {
-    super(message, 'CACHE_ERROR', 500, false);
-    this.name = 'CacheError';
   }
 }

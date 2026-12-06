@@ -1,38 +1,35 @@
 # Dependencies
 node_modules/
-package-lock.json
 
-# Build output
+# Build
 dist/
 *.zip
+*.tsbuildinfo
 
-# Environment variables
+# Env / secrets
 .env
 .env.local
 
-# AWS
-.aws-sam/
-samconfig.toml
+# Generated project packs + installed rules
+metaintent-projects/
+.metaintent/
+METAINTENT.md
+.cursor/rules/metaintent-*.mdc
 
 # Logs
 *.log
 logs/
 
-# IDE
-.vscode/
+# IDE / OS
 .idea/
-*.swp
-*.swo
-
-# OS
+.vscode/
 .DS_Store
 Thumbs.db
 
-# TypeScript
-*.tsbuildinfo
+# Python leftover
+.venv/
+__pycache__/
 
-# Junie IDE files
-.junie/
-
-# Test output
-.output.txt
+# SAM / AWS leftover (if any)
+.aws-sam/
+samconfig.toml

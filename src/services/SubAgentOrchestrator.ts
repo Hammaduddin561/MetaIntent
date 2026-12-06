@@ -1,6 +1,5 @@
-import { LLMAdapterFactory } from '../adapters/LLMAdapterFactory';
 import { v4 as uuidv4 } from 'uuid';
-import { DEFAULT_LLM_CONFIG } from '../models/constants';
+import { askLLM, extractJsonObject } from '../utils/llm';
 
 export type SubAgentType = 'scope' | 'constraints' | 'outcomes' | 'emotions';
 
@@ -88,34 +87,28 @@ export class SubAgentOrchestrator {
   }
 
   async generateNextQuestion(agent: SubAgent, userContext: string): Promise<string> {
+    // Prefer fast local heuristics for first-pass questions; LLM only if needed later
+    const smart = this.getSmartQuestion(agent, userContext);
+    if (smart && smart.trim().length > 0 && agent.questionsAsked === 0) {
+      agent.currentQuestion = smart;
+      return agent.currentQuestion;
+    }
+
     const prompt = this.buildQuestionPrompt(agent, userContext);
 
     try {
-      console.log(`🤖 Using adapter for ${agent.type} question generation`);
-      
-      const adapter = LLMAdapterFactory.getPrimaryAdapter();
-      const response = await adapter.invoke(prompt, {
-        ...DEFAULT_LLM_CONFIG,
-        maxTokens: 150,
-        temperature: 0.7
-      });
-
-      agent.currentQuestion = response.content.trim();
-      return agent.currentQuestion;
+      console.log(`🤖 Using local Ollama for ${agent.type} question generation`);
+      const text = await askLLM(prompt, { maxTokens: 120, temperature: 0.7, role: 'fast' });
+      if (text) {
+        agent.currentQuestion = text.replace(/^["']|["']$/g, '').trim();
+        return agent.currentQuestion;
+      }
     } catch (error) {
-      console.error(`⚠️ LLM failed for ${agent.type}, using fallback`);
+      console.error(`⚠️ Local LLM failed for ${agent.type}, using fallback`);
     }
 
-    // Fallback to smart questions
-    const question = this.getSmartQuestion(agent, userContext);
-    
-    // Safety check
-    if (!question || question.trim().length === 0) {
-      agent.currentQuestion = this.getFallbackQuestion(agent.type, agent.questionsAsked);
-    } else {
-      agent.currentQuestion = question;
-    }
-    
+    agent.currentQuestion =
+      smart || this.getFallbackQuestion(agent.type, agent.questionsAsked);
     return agent.currentQuestion;
   }
 
@@ -158,64 +151,64 @@ Generate the next clarifying question:`;
   private getSmartQuestion(agent: SubAgent, userContext: string): string {
     const lower = userContext.toLowerCase();
     const hasAnswered = agent.sandbox.conversationHistory.length > 0;
-    
-    // Adapt questions based on what user has said
+    const isApp = /\b(app|saas|website|platform|tool|dashboard)\b/.test(lower);
+    const isAgent = /\b(agent|bot|automate|workflow)\b/.test(lower);
+    const isStudent = /\b(student|college|exam|study)\b/.test(lower);
+
     if (agent.type === 'scope') {
       if (!hasAnswered) {
-        if (lower.includes('build') || lower.includes('create') || lower.includes('make')) {
-          return 'What specific thing do you want to build or create?';
+        if (isApp) {
+          return 'Who is the primary user, and what is the #1 screen/flow they must complete?';
         }
-        if (lower.includes('help') || lower.includes('assist')) {
-          return 'Who or what do you want to help, and in what way?';
+        if (isAgent) {
+          return 'What exact job should this agent finish end-to-end without you babysitting it?';
         }
-        return 'Can you describe what you want to accomplish in more detail?';
-      } else if (agent.questionsAsked === 1) {
-        if (lower.includes('app') || lower.includes('website') || lower.includes('software')) {
-          return 'What are the main features or pages this should have?';
+        if (lower.includes('build') || lower.includes('create')) {
+          return 'Describe the MVP only: what must ship in v1, and what can wait?';
         }
-        return 'What should be included in this, and what should be left out?';
-      } else {
-        return 'Who is this for, and what scale are you thinking (personal, team, public)?';
+        return 'In one sentence, what outcome should exist when this is “done”?';
       }
+      if (agent.questionsAsked === 1) {
+        return isStudent
+          ? 'Is this for one person, a class, or many campuses — and which platform (web/mobile)?'
+          : 'What must be included vs explicitly out of scope for v1?';
+      }
+      return 'Who else is affected (users, admins, teammates), and what scale are you targeting?';
     }
-    
+
     if (agent.type === 'constraints') {
       if (!hasAnswered) {
-        return 'What limitations do you have (time, budget, technical skills, etc.)?';
-      } else if (agent.questionsAsked === 1) {
-        return 'Are there any specific requirements or rules you need to follow?';
-      } else {
-        return 'What tools or resources do you already have available?';
+        return 'What hard limits do you have: time, budget, skills, tech stack, privacy, or devices?';
       }
+      if (agent.questionsAsked === 1) {
+        return 'Any must-use tools/APIs, or things you refuse to use?';
+      }
+      return 'What do you already have ready (designs, data, accounts, codebase)?';
     }
-    
+
     if (agent.type === 'outcomes') {
       if (!hasAnswered) {
-        return 'What would success look like? How will you know it\'s working?';
-      } else if (agent.questionsAsked === 1) {
-        return 'What specific results or outcomes are you hoping for?';
-      } else {
-        return 'How will you measure whether this is successful?';
+        return 'What does success look like in the first 7 days — a metric, demo, or shipped feature?';
       }
+      if (agent.questionsAsked === 1) {
+        return 'Which 2–3 results would make you say “this actually worked”?';
+      }
+      return 'How will you measure it (numbers, user feedback, or a checklist)?';
     }
-    
+
     if (agent.type === 'emotions') {
       if (!hasAnswered) {
         if (lower.includes('frustrated') || lower.includes('stuck')) {
-          return 'What\'s been frustrating you about this? What have you tried?';
+          return 'What have you already tried, and where did it break down?';
         }
-        if (lower.includes('excited') || lower.includes('want')) {
-          return 'What excites you most about this idea?';
-        }
-        return 'What motivated you to start thinking about this?';
-      } else if (agent.questionsAsked === 1) {
-        return 'What concerns or worries do you have about moving forward?';
-      } else {
-        return 'What would make you feel confident that this is the right direction?';
+        return 'Why does this matter to you right now — what changes if it works?';
       }
+      if (agent.questionsAsked === 1) {
+        return 'What are you most worried about if we build the wrong thing?';
+      }
+      return 'What would make you confident enough to start building this week?';
     }
-    
-    // Fallback
+
     return this.getFallbackQuestion(agent.type, agent.questionsAsked);
   }
 
@@ -298,43 +291,8 @@ Generate the next clarifying question:`;
     if (findings.length === 0) {
       findings.push(response.substring(0, 100));
     }
-    
+
     return findings;
-    
-    /* Bedrock version - disabled for performance
-    const prompt = `Extract key insights from this user response related to ${agent.type}:
-
-User Response: "${response}"
-
-Return a JSON array of 1-3 concise findings (strings). Focus on concrete information.
-
-Example: ["User has a 2-week timeline", "Budget is limited to $500", "Must work on mobile devices"]
-
-Return ONLY the JSON array:`;
-
-    try {
-      const result = await this.bedrockClient.send(new ConverseCommand({
-        modelId: this.modelId,
-        messages: [{ role: 'user', content: [{ text: prompt }] }],
-        inferenceConfig: {
-          maxTokens: 200,
-          temperature: 0.3,
-        },
-      }));
-
-      const content = result.output?.message?.content?.[0];
-      if (content && 'text' in content && content.text) {
-        const jsonMatch = content.text.match(/\[[\s\S]*\]/);
-        if (jsonMatch) {
-          return JSON.parse(jsonMatch[0]);
-        }
-      }
-    } catch (error) {
-      console.error('Failed to extract findings:', error);
-    }
-
-    return [response.substring(0, 100)]; // Fallback
-    */
   }
 
   async synthesizeFindings(agents: SubAgent[]): Promise<{
@@ -365,18 +323,10 @@ Generate a JSON response:
 Return ONLY valid JSON:`;
 
     try {
-      console.log('🤖 Using adapter for findings synthesis');
-      
-      const adapter = LLMAdapterFactory.getPrimaryAdapter();
-      const response = await adapter.invoke(prompt, {
-        ...DEFAULT_LLM_CONFIG,
-        maxTokens: 400,
-        temperature: 0.4
-      });
-
-      const jsonMatch = response.content.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0]);
+      console.log('🤖 Using local Ollama for findings synthesis');
+      const text = await askLLM(prompt, { maxTokens: 500, temperature: 0.4, role: 'quality' });
+      const parsed = extractJsonObject(text);
+      if (parsed?.summary && parsed?.extractedIntent) {
         return {
           summary: parsed.summary,
           extractedIntent: parsed.extractedIntent,
@@ -384,7 +334,7 @@ Return ONLY valid JSON:`;
         };
       }
     } catch (error) {
-      console.error('⚠️ LLM synthesis failed, using fallback:', error);
+      console.error('⚠️ Local LLM synthesis failed, using fallback:', error);
     }
 
     // Fast fallback synthesis

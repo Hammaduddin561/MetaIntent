@@ -2,11 +2,20 @@ import { AmbiguityDetector, AmbiguityAnalysis } from './AmbiguityDetector';
 import { SubAgentOrchestrator, SubAgent } from './SubAgentOrchestrator';
 import { IntentSnapshotManager, IntentSnapshot, ExtractedIntent } from './IntentSnapshot';
 import { GoalEchoGenerator, GoalEcho } from './GoalEchoGenerator';
-// import { SessionManager } from './SessionManager'; // Not needed
+import {
+  ClarificationPolicy,
+  ClarificationDecision,
+  SolutionSketch,
+} from './ClarificationPolicy';
+import { LockedIntent, buildLockedIntent } from './LockedIntent';
+import { inferSecurityProfile } from './SecurityGuardrail';
+import { MAX_CLARIFY_ROUNDS } from '../models/constants';
 
 export interface MetaLoopState {
   sessionId: string;
   iteration: number;
+  /** How many clarify answers the user has given (budgeted) */
+  clarifyRounds: number;
   currentAmbiguityScore: number;
   previousAmbiguityScore?: number;
   activeSubAgents: SubAgent[];
@@ -18,386 +27,351 @@ export interface MetaLoopState {
   intentSnapshots: IntentSnapshot[];
   currentGoalEcho?: GoalEcho;
   status: 'detecting' | 'clarifying' | 'synthesizing' | 'ready' | 'completed';
+  lastDecision?: ClarificationDecision;
+  /** Frozen contract once ready */
+  lockedIntent?: LockedIntent;
+  /** First-pass MVP guess before clarification (ClarifyGPT / product proof) */
+  naiveSketch?: SolutionSketch | null;
 }
 
+/**
+ * MetaLoop = Ask-before-Plan with a hard clarify budget.
+ * At most MAX_CLARIFY_ROUNDS user answers, then lock intent → plan/bootstrap.
+ */
 export class MetaLoopEngine {
   private ambiguityDetector: AmbiguityDetector;
   private subAgentOrchestrator: SubAgentOrchestrator;
   private snapshotManager: IntentSnapshotManager;
   private echoGenerator: GoalEchoGenerator;
+  private clarificationPolicy: ClarificationPolicy;
   private sessions: Map<string, MetaLoopState> = new Map();
-  // private sessionManager: SessionManager; // Not needed - using snapshots for persistence
 
   constructor() {
     this.ambiguityDetector = new AmbiguityDetector();
     this.subAgentOrchestrator = new SubAgentOrchestrator();
     this.snapshotManager = new IntentSnapshotManager();
     this.echoGenerator = new GoalEchoGenerator();
-    // this.sessionManager = new SessionManager(); // Not needed
+    this.clarificationPolicy = new ClarificationPolicy();
   }
 
-  async startSession(sessionId: string, initialInput: string): Promise<{
+  async startSession(
+    sessionId: string,
+    initialInput: string
+  ): Promise<{
     state: MetaLoopState;
     response: string;
     needsClarification: boolean;
   }> {
-    // Analyze ambiguity
-    const analysis = await this.ambiguityDetector.analyze(initialInput);
+    const history: string[] = [];
+    const decision = await this.clarificationPolicy.decide(initialInput, history);
+    const heuristic = await this.ambiguityDetector.analyze(initialInput, history);
+    const ambiguityScore = Math.round(decision.ambiguityScore * 0.7 + heuristic.score * 0.3);
 
-    // Create initial state
     const state: MetaLoopState = {
       sessionId,
       iteration: 0,
-      currentAmbiguityScore: analysis.score,
+      clarifyRounds: 0,
+      currentAmbiguityScore: ambiguityScore,
       activeSubAgents: [],
       conversationHistory: [
-        {
-          role: 'user',
-          content: initialInput,
-          timestamp: Date.now(),
-        },
+        { role: 'user', content: initialInput, timestamp: Date.now() },
       ],
       intentSnapshots: [],
-      status: analysis.score > 60 ? 'clarifying' : 'ready',
+      status: decision.action === 'proceed' ? 'ready' : 'clarifying',
+      lastDecision: decision,
+      naiveSketch: decision.consistency.naiveSketch,
     };
 
     this.sessions.set(sessionId, state);
-    
-    // Persist to DynamoDB
-    await this.saveSessionState(sessionId, state);
 
-    // Create initial snapshot
+    const intent = this.intentFromDecision(decision, initialInput, heuristic);
+    const confidence =
+      decision.action === 'proceed' ? Math.max(0.7, decision.maxConfidence) : 0.35;
     const snapshot = await this.snapshotManager.createSnapshot(
       sessionId,
       initialInput,
-      analysis.score,
-      this.extractIntentFromAnalysis(analysis, initialInput),
-      0.3
+      ambiguityScore,
+      intent,
+      confidence
     );
     state.intentSnapshots.push(snapshot);
 
-    // If ambiguous, spawn sub-agents
-    if (analysis.score > 60) {
-      const agents = await this.subAgentOrchestrator.spawnAgents(
-        analysis.recommendedStrategy,
-        initialInput,
-        analysis.score
-      );
-      state.activeSubAgents = agents;
-
-      // Generate response with first questions
-      const response = this.generateClarificationResponse(state, analysis);
-      
-      state.conversationHistory.push({
-        role: 'assistant',
-        content: response,
-        timestamp: Date.now(),
+    if (decision.action === 'proceed') {
+      return this.finalizeReady(state, intent, confidence, decision, {
+        prefix: 'Intent clear enough — locking and ready to bootstrap the project pack.',
       });
-
-      return {
-        state,
-        response,
-        needsClarification: true,
-      };
     }
 
-    // If clear enough, generate goal echo
-    const goalEcho = this.echoGenerator.generateEcho(
-      snapshot.extractedIntent,
-      snapshot.confidence,
-      analysis.score
-    );
-    state.currentGoalEcho = goalEcho;
-
-    const response = `${goalEcho.formattedDisplay}\n\nReady to generate your agent!`;
-    
+    state.activeSubAgents = [];
+    const budgetNote = `\n\n_Clarify budget: up to ${MAX_CLARIFY_ROUNDS} answers, then we lock intent._`;
+    const response = this.clarificationPolicy.formatDecisionForUser(decision) + budgetNote;
     state.conversationHistory.push({
       role: 'assistant',
       content: response,
       timestamp: Date.now(),
     });
-
-    return {
-      state,
-      response,
-      needsClarification: false,
-    };
+    await this.saveSessionState(sessionId, state);
+    return { state, response, needsClarification: true };
   }
 
-  async continueSession(sessionId: string, userResponse: string): Promise<{
+  async continueSession(
+    sessionId: string,
+    userResponse: string
+  ): Promise<{
     state: MetaLoopState;
     response: string;
     needsClarification: boolean;
   }> {
-    // Try to get from memory first, then from DynamoDB
     let state = this.sessions.get(sessionId);
     if (!state) {
-      console.log(`Session ${sessionId} not in memory, loading from DynamoDB...`);
       const loadedState = await this.loadSessionState(sessionId);
       if (!loadedState) {
-        console.error(`Session ${sessionId} not found in DynamoDB either`);
-        // Instead of throwing error, create a new session with this response
-        console.log('Creating new session from this input...');
         return await this.startSession(sessionId, userResponse);
       }
       state = loadedState;
       this.sessions.set(sessionId, state);
-      console.log(`Session ${sessionId} loaded successfully`);
     }
 
     state.iteration++;
+    state.clarifyRounds += 1;
     state.conversationHistory.push({
       role: 'user',
       content: userResponse,
       timestamp: Date.now(),
     });
 
-    // Check if user wants to skip clarification
     const lower = userResponse.toLowerCase().trim();
-    const skipPhrases = ['skip', 'i don\'t know', 'don\'t know', 'not sure', 'no idea', 'idk', 'dunno'];
-    const wantsToSkip = skipPhrases.some(phrase => lower === phrase || lower.includes(phrase));
+    const skipPhrases = [
+      'skip',
+      "i don't know",
+      "don't know",
+      'not sure',
+      'no idea',
+      'idk',
+      'dunno',
+    ];
+    const wantsToSkip = skipPhrases.some(
+      (phrase) => lower === phrase || lower.includes(phrase)
+    );
 
-    // Process response with active sub-agents
-    if (state.activeSubAgents.length > 0) {
-      // If user wants to skip, mark all agents as complete
-      if (wantsToSkip) {
-        state.activeSubAgents.forEach(a => {
-          if (a.status === 'active') {
-            a.status = 'completed';
-            a.sandbox.findings.push('User indicated uncertainty - proceeding with available information');
-          }
-        });
-      } else {
-        await Promise.all(
+    if (state.activeSubAgents.length > 0 && !wantsToSkip) {
+      await Promise.all(
+        state.activeSubAgents
+          .filter((a) => a.status === 'active')
+          .map((a) => this.subAgentOrchestrator.processResponse(a.agentId, userResponse))
+      );
+    } else if (wantsToSkip) {
+      state.activeSubAgents.forEach((a) => {
+        if (a.status === 'active') {
+          a.status = 'completed';
+          a.sandbox.findings.push('User skipped — locking with available information');
+        }
+      });
+    }
+
+    const history = state.conversationHistory.map((m) => m.content);
+    const combinedGoal = history
+      .filter((_, i) => state!.conversationHistory[i].role === 'user')
+      .join('\n');
+
+    const decision = await this.clarificationPolicy.decide(combinedGoal, history);
+    state.previousAmbiguityScore = state.currentAmbiguityScore;
+    state.currentAmbiguityScore = decision.ambiguityScore;
+    state.lastDecision = decision;
+
+    const budgetExhausted = state.clarifyRounds >= MAX_CLARIFY_ROUNDS;
+    const shouldLock =
+      wantsToSkip || decision.action === 'proceed' || budgetExhausted;
+
+    if (shouldLock) {
+      let extractedIntent: ExtractedIntent = this.intentFromDecision(
+        decision,
+        combinedGoal,
+        await this.ambiguityDetector.analyze(userResponse, history)
+      );
+
+      if (state.activeSubAgents.length > 0) {
+        const synthesis = await this.subAgentOrchestrator.synthesizeFindings(
           state.activeSubAgents
-            .filter(a => a.status === 'active')
-            .map(a => this.subAgentOrchestrator.processResponse(a.agentId, userResponse))
         );
-      }
-
-      // Check if all agents are done
-      const allComplete = state.activeSubAgents.every(a => a.status === 'completed');
-
-      if (allComplete) {
-        // Synthesize findings
-        state.status = 'synthesizing';
-        const synthesis = await this.subAgentOrchestrator.synthesizeFindings(state.activeSubAgents);
-
-        // Re-analyze ambiguity
-        const newAnalysis = await this.ambiguityDetector.analyze(
-          userResponse,
-          state.conversationHistory.map(m => m.content)
-        );
-
-        state.previousAmbiguityScore = state.currentAmbiguityScore;
-        state.currentAmbiguityScore = newAnalysis.score;
-
-        // Create new snapshot
-        const previousSnapshot = state.intentSnapshots[state.intentSnapshots.length - 1];
-        const newSnapshot = await this.snapshotManager.createSnapshot(
-          sessionId,
-          userResponse,
-          newAnalysis.score,
-          synthesis.extractedIntent,
-          synthesis.confidence,
-          previousSnapshot.snapshotId
-        );
-        state.intentSnapshots.push(newSnapshot);
-
-        // Generate goal echo
-        const goalEcho = this.echoGenerator.generateEcho(
-          synthesis.extractedIntent,
-          synthesis.confidence,
-          newAnalysis.score
-        );
-        state.currentGoalEcho = goalEcho;
-
-        // Check if we're ready (or if user wants to skip)
-        if (synthesis.confidence > 0.7 && newAnalysis.score < 40) {
-          state.status = 'ready';
-          const response = `${goalEcho.formattedDisplay}\n\n${synthesis.summary}`;
-          
-          state.conversationHistory.push({
-            role: 'assistant',
-            content: response,
-            timestamp: Date.now(),
-          });
-
-          // Persist state
-          await this.saveSessionState(sessionId, state);
-
-          return {
-            state,
-            response,
-            needsClarification: false,
-          };
-        }
-
-        // If user wanted to skip, proceed anyway with what we have
-        if (wantsToSkip) {
-          state.status = 'ready';
-          const response = `${goalEcho.formattedDisplay}\n\n✅ Proceeding with the information provided. Ready to generate your agent!`;
-          
-          state.conversationHistory.push({
-            role: 'assistant',
-            content: response,
-            timestamp: Date.now(),
-          });
-
-          // Persist state
-          await this.saveSessionState(sessionId, state);
-
-          return {
-            state,
-            response,
-            needsClarification: false,
-          };
-        }
-
-        // Need more clarification - spawn new agents
-        state.status = 'clarifying';
-        const newAgents = await this.subAgentOrchestrator.spawnAgents(
-          newAnalysis.recommendedStrategy,
-          userResponse,
-          newAnalysis.score
-        );
-        state.activeSubAgents = newAgents;
-
-        const progressUpdate = this.echoGenerator.generateProgressUpdate(
-          state.previousAmbiguityScore || 100,
-          state.currentAmbiguityScore,
-          state.iteration
-        );
-
-        const response = `${progressUpdate}\n\n${goalEcho.formattedDisplay}\n\n${this.generateClarificationResponse(state, newAnalysis)}`;
-        
-        state.conversationHistory.push({
-          role: 'assistant',
-          content: response,
-          timestamp: Date.now(),
-        });
-
-        // Persist state
-        await this.saveSessionState(sessionId, state);
-
-        return {
-          state,
-          response,
-          needsClarification: true,
+        extractedIntent = {
+          ...extractedIntent,
+          ...synthesis.extractedIntent,
+          goal: synthesis.extractedIntent?.goal || extractedIntent.goal,
         };
       }
 
-      // Continue with current agents
-      const nextQuestions = await this.generateNextQuestions(state);
-      const response = nextQuestions;
-      
-      state.conversationHistory.push({
-        role: 'assistant',
-        content: response,
-        timestamp: Date.now(),
-      });
-
-      // Persist state
-      await this.saveSessionState(sessionId, state);
-
-      return {
-        state,
-        response,
-        needsClarification: true,
-      };
-    }
-
-    // No active agents - shouldn't happen
-    return {
-      state,
-      response: 'Session state error. Please start a new session.',
-      needsClarification: false,
-    };
-  }
-
-  private generateClarificationResponse(state: MetaLoopState, analysis: AmbiguityAnalysis): string {
-    let response = '🔍 **I notice some ambiguity in your request.**\n\n';
-    
-    if (analysis.signals.hedgingLanguage.length > 0) {
-      response += `I detected some uncertainty: "${analysis.signals.hedgingLanguage.join('", "')}"\n`;
-    }
-    
-    if (analysis.signals.vagueTerms.length > 0) {
-      response += `Some terms need clarification: "${analysis.signals.vagueTerms.join('", "')}"\n`;
-    }
-    
-    response += `\n${analysis.reasoning}\n\n`;
-    response += `Let me ask a few questions to help clarify:\n\n`;
-    
-    // Add first question from each agent
-    state.activeSubAgents.forEach((agent, index) => {
-      if (agent.currentQuestion) {
-        response += this.echoGenerator.generateClarificationPrompt(agent.type, agent.currentQuestion);
-        if (index < state.activeSubAgents.length - 1) {
-          response += '\n\n';
-        }
-      }
-    });
-    
-    return response;
-  }
-
-  private async generateNextQuestions(state: MetaLoopState): Promise<string> {
-    const activeAgents = state.activeSubAgents.filter(a => a.status === 'active');
-    
-    if (activeAgents.length === 0) {
-      return '✅ All clarifications complete!';
-    }
-
-    // Don't add "Next questions" header - just show the questions directly
-    let response = '';
-    
-    for (const agent of activeAgents) {
-      const lastUserMessage = state.conversationHistory.length > 0 
-        ? state.conversationHistory[state.conversationHistory.length - 1].content 
-        : '';
-      
-      const question = await this.subAgentOrchestrator.generateNextQuestion(
-        agent,
-        lastUserMessage
+      const confidence = Math.max(
+        0.65,
+        decision.maxConfidence || 0.65,
+        budgetExhausted ? 0.7 : 0
       );
-      
-      // Make sure we have a question
-      if (question && question.trim().length > 0) {
-        response += this.echoGenerator.generateClarificationPrompt(agent.type, question);
-        if (activeAgents.length > 1) {
-          response += '\n\n';
-        }
-      } else {
-        console.error(`Empty question generated for agent ${agent.type}`);
-        // Generate a fallback question
-        response += this.echoGenerator.generateClarificationPrompt(
-          agent.type, 
-          `Can you tell me more about the ${agent.type} of what you want to accomplish?`
-        );
-        if (activeAgents.length > 1) {
-          response += '\n\n';
-        }
-      }
+
+      const prev = state.intentSnapshots[state.intentSnapshots.length - 1];
+      const snapshot = await this.snapshotManager.createSnapshot(
+        sessionId,
+        userResponse,
+        decision.ambiguityScore,
+        extractedIntent,
+        confidence,
+        prev?.snapshotId
+      );
+      state.intentSnapshots.push(snapshot);
+
+      const lockReason = wantsToSkip
+        ? 'User skipped — locking intent with best available interpretation.'
+        : budgetExhausted && decision.action !== 'proceed'
+          ? `Clarify budget hit (${MAX_CLARIFY_ROUNDS}) — locking intent and moving to plan.`
+          : 'Intent clear enough — locking.';
+
+      return this.finalizeReady(state, extractedIntent, confidence, decision, {
+        prefix: lockReason,
+      });
     }
-    
-    return response.trim();
+
+    state.status = 'clarifying';
+    const remaining = Math.max(0, MAX_CLARIFY_ROUNDS - state.clarifyRounds);
+    const progress = this.echoGenerator.generateProgressUpdate(
+      state.previousAmbiguityScore || 100,
+      state.currentAmbiguityScore,
+      state.iteration
+    );
+    const response =
+      `${progress}\n\n` +
+      `${this.clarificationPolicy.formatDecisionForUser(decision)}\n\n` +
+      `_Clarify answers left: ${remaining}._`;
+
+    state.conversationHistory.push({
+      role: 'assistant',
+      content: response,
+      timestamp: Date.now(),
+    });
+    await this.saveSessionState(sessionId, state);
+    return { state, response, needsClarification: true };
   }
 
-  private extractIntentFromAnalysis(analysis: AmbiguityAnalysis, input: string): ExtractedIntent {
-    const intent: ExtractedIntent = {};
-    
-    // Try to extract basic goal from input
-    if (input.length > 10) {
-      intent.goal = input.substring(0, 100);
+  /** Force-lock current best intent (used by bootstrap / generate) */
+  async lockNow(sessionId: string): Promise<LockedIntent | null> {
+    const state = this.sessions.get(sessionId);
+    if (!state) return null;
+    if (state.lockedIntent) return state.lockedIntent;
+
+    const latest = state.intentSnapshots[state.intentSnapshots.length - 1];
+    const extracted =
+      latest?.extractedIntent ||
+      this.intentFromDecision(
+        state.lastDecision || {
+          action: 'proceed',
+          entropy: 0,
+          maxConfidence: 0.7,
+          ambiguityKinds: [],
+          requirementDefects: [],
+          hypotheses: [],
+          solutionSketches: [],
+          consistency: {
+            consistent: true,
+            agreement: 1,
+            naiveSketch: null,
+            rivalSketch: null,
+            note: 'force lock',
+          },
+          topSlots: [],
+          reasoning: 'force lock',
+          ambiguityScore: state.currentAmbiguityScore,
+          papersApplied: [],
+        },
+        state.conversationHistory.find((m) => m.role === 'user')?.content || 'goal'
+      );
+
+    const locked = buildLockedIntent({
+      sessionId,
+      extracted,
+      decision: state.lastDecision,
+      userMessages: state.conversationHistory
+        .filter((m) => m.role === 'user')
+        .map((m) => m.content),
+    });
+    locked.securityProfile = inferSecurityProfile(locked);
+    state.lockedIntent = locked;
+    state.status = 'ready';
+    return locked;
+  }
+
+  private async finalizeReady(
+    state: MetaLoopState,
+    extractedIntent: ExtractedIntent,
+    confidence: number,
+    decision: ClarificationDecision,
+    opts: { prefix: string }
+  ): Promise<{
+    state: MetaLoopState;
+    response: string;
+    needsClarification: boolean;
+  }> {
+    const goalEcho = this.echoGenerator.generateEcho(
+      extractedIntent,
+      confidence,
+      state.currentAmbiguityScore
+    );
+    state.currentGoalEcho = goalEcho;
+    state.status = 'ready';
+    state.activeSubAgents = state.activeSubAgents.map((a) => ({
+      ...a,
+      status: 'completed' as const,
+    }));
+
+    const locked = buildLockedIntent({
+      sessionId: state.sessionId,
+      extracted: extractedIntent,
+      decision,
+      userMessages: state.conversationHistory
+        .filter((m) => m.role === 'user')
+        .map((m) => m.content),
+    });
+    locked.securityProfile = inferSecurityProfile(locked);
+    state.lockedIntent = locked;
+
+    const progress = this.echoGenerator.generateProgressUpdate(
+      state.previousAmbiguityScore || 100,
+      state.currentAmbiguityScore,
+      state.iteration
+    );
+
+    const response =
+      `${opts.prefix}\n\n` +
+      `${progress}\n\n` +
+      `${this.clarificationPolicy.formatDecisionForUser({ ...decision, action: 'proceed' })}\n\n` +
+      `${goalEcho.formattedDisplay}\n\n` +
+      `**Locked intent:** ${locked.title}\n` +
+      `- Goal: ${locked.goal}\n` +
+      `- Audience: ${locked.audience} · Platform: ${locked.platform}\n` +
+      `- Success: ${locked.successMetric}\n\n` +
+      `Next: generate blueprint / bootstrap project pack (\`intent.json\`, \`agent.md\`, \`week1.md\`).`;
+
+    state.conversationHistory.push({
+      role: 'assistant',
+      content: response,
+      timestamp: Date.now(),
+    });
+    await this.saveSessionState(state.sessionId, state);
+    return { state, response, needsClarification: false };
+  }
+
+  private intentFromDecision(
+    decision: ClarificationDecision,
+    input: string,
+    analysis?: AmbiguityAnalysis
+  ): ExtractedIntent {
+    const top = decision.hypotheses[0];
+    const intent: ExtractedIntent = {
+      goal: top?.description || input.slice(0, 220),
+      scope: top?.label,
+      constraints: decision.topSlots.map((s) => `Resolve: ${s.slot}`).slice(0, 3),
+      successCriteria: ['MVP proves the stated success metric', 'Scope stays within locked intent'],
+    };
+    if (analysis?.signals.emotionalMarkers?.length) {
+      intent.emotionalContext = analysis.signals.emotionalMarkers.map((e) => e.type).join(', ');
     }
-    
-    // Add emotional context if detected
-    if (analysis.signals.emotionalMarkers.length > 0) {
-      const emotions = analysis.signals.emotionalMarkers.map(e => e.type).join(', ');
-      intent.emotionalContext = `User shows: ${emotions}`;
-    }
-    
     return intent;
   }
 
@@ -410,44 +384,34 @@ export class MetaLoopEngine {
   }
 
   private async saveSessionState(sessionId: string, state: MetaLoopState): Promise<void> {
-    try {
-      // Simple persistence - just store key info
-      console.log(`Saving session state for ${sessionId}, iteration ${state.iteration}`);
-      // For now, we rely on IntentSnapshots which are already persisted
-      // Full session state persistence can be added later if needed
-    } catch (error) {
-      console.error('Failed to save session state:', error);
-    }
+    console.error(
+      `Saving session ${sessionId} · status=${state.status} · rounds=${state.clarifyRounds}`
+    );
   }
 
   private async loadSessionState(sessionId: string): Promise<MetaLoopState | null> {
     try {
-      // Try to reconstruct from snapshots
       const snapshots = await this.snapshotManager.getSessionSnapshots(sessionId);
-      if (snapshots.length === 0) {
-        return null;
-      }
-
+      if (snapshots.length === 0) return null;
       const latestSnapshot = snapshots[snapshots.length - 1];
-      
-      // Reconstruct basic state
-      const state: MetaLoopState = {
+      return {
         sessionId,
         iteration: snapshots.length,
+        clarifyRounds: Math.min(MAX_CLARIFY_ROUNDS, Math.max(0, snapshots.length - 1)),
         currentAmbiguityScore: latestSnapshot.ambiguityScore,
-        previousAmbiguityScore: snapshots.length > 1 ? snapshots[snapshots.length - 2].ambiguityScore : undefined,
-        activeSubAgents: [], // Will be empty on reload - that's OK
+        previousAmbiguityScore:
+          snapshots.length > 1 ? snapshots[snapshots.length - 2].ambiguityScore : undefined,
+        activeSubAgents: [],
         conversationHistory: [],
         intentSnapshots: snapshots,
         status: latestSnapshot.ambiguityScore < 40 ? 'ready' : 'clarifying',
+        naiveSketch: null,
         currentGoalEcho: this.echoGenerator.generateEcho(
           latestSnapshot.extractedIntent,
           latestSnapshot.confidence,
           latestSnapshot.ambiguityScore
         ),
       };
-
-      return state;
     } catch (error) {
       console.error('Failed to load session state:', error);
       return null;
