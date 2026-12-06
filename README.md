@@ -4,8 +4,8 @@
 </h1>
 
 <p align="center">
-  <strong>Vague idea → locked intent → project pack on disk</strong><br />
-  Clarify ≤2 · lock <code>intent.json</code> · bootstrap Cursor-ready files (Ollama / NVIDIA NIM)
+  <strong>Vague idea, locked intent, project pack on disk</strong><br />
+  Clarify ≤2. Lock <code>intent.json</code>, bootstrap Cursor-ready files (Ollama / NVIDIA NIM)
 </p>
 
 <p align="center">
@@ -29,14 +29,14 @@
 
 ## Overview
 
-MetaIntent is a **local-first** Intent → Project Bootstrap. Drop a vague idea, answer at most two high-value questions, **lock** an intent contract, then write a real project pack agents can follow — not another chat wrapper.
+MetaIntent is a **local-first** Intent to Project Bootstrap. Drop a vague idea, answer at most two high-value questions, **lock** an intent contract, then write a real project pack agents can follow. Not another chat wrapper.
 
 | Capability | What you get |
 |---|---|
 | **Clarify ≤2** | Research-inspired Ask-before-Plan loop, then hard lock |
 | **Locked pack** | `intent.json`, `agent.md`, `week1.md`, `security.md`, `naive-vs-locked.md` |
 | **Cursor rule** | `cursor-rule.md` installed into `.cursor/rules/` |
-| **Surfaces** | npm CLI · Cursor MCP · web demo (`localhost:8787`) |
+| **Surfaces** | npm CLI, Cursor MCP, and web demo (`localhost:8787`) |
 | **LLMs** | Ollama (default) or NVIDIA NIM + optional fallback |
 
 Default output: **`.metaintent/`** in the workspace (`mode=workspace`).  
@@ -44,7 +44,7 @@ Demo packs: `metaintent-projects/<slug>/` (`mode=pack`).
 
 ### Why lock intent
 
-- Vague goals make agents **guess**; MetaIntent forces a short clarify → lock cycle.
+- Vague goals make agents **guess**; MetaIntent forces a short clarify then lock cycle.
 - The pack is the product: files on disk Cursor / agents can obey.
 - Local-first by default (Ollama). NIM is optional for stronger blueprints / demos.
 
@@ -54,13 +54,13 @@ Demo packs: `metaintent-projects/<slug>/` (`mode=pack`).
   <tr>
     <td width="100%" valign="top">
       <img src="https://raw.githubusercontent.com/Hammaduddin561/MetaIntent/main/docs/screenshots/home.png" alt="Home page" />
-      <p align="center"><sub>Home — lock the intent, ship the pack</sub></p>
+      <p align="center"><sub>Home: lock the intent, ship the pack</sub></p>
     </td>
   </tr>
   <tr>
     <td width="100%" valign="top">
       <img src="https://raw.githubusercontent.com/Hammaduddin561/MetaIntent/main/docs/screenshots/chat.png" alt="Demo chat" />
-      <p align="center"><sub>Demo chat — ≤2 questions, then bootstrap</sub></p>
+      <p align="center"><sub>Demo chat: ≤2 questions, then bootstrap</sub></p>
     </td>
   </tr>
 </table>
@@ -90,7 +90,7 @@ OLLAMA_MODEL_FAST=<your-fast-model>
 OLLAMA_MODEL_QUALITY=<your-quality-model>
 ```
 
-Works with any Ollama-compatible chat model — not tied to one vendor.
+Works with any Ollama-compatible chat model. Not tied to one vendor.
 
 ### Install from npm
 
@@ -115,10 +115,10 @@ copy .env.example .env
 Repo ships `.cursor/mcp.json`. Reload MCP in Cursor, then:
 
 1. Call **`metaintent_bootstrap`** with your idea (`mode` defaults to `workspace`)
-2. If it returns questions → answer once (or twice) via `answers`
+2. If it returns questions, answer once (or twice) via `answers`
 3. Open **`.metaintent/`** and follow `intent.json` + `security.md`
 
-Other tools: `health` · `start` · `clarify` · `generate` · `execute` · `session`
+Other tools: `health`, `start`, `clarify`, `generate`, `execute`, `session`
 
 ```bash
 npm run mcp             # manual stdio server
@@ -133,7 +133,7 @@ npm run eval:golden     # clarification/lock quality suite
 npm run cli -- bootstrap "study planner for exam week" --workspace --answers "web, students, 2 weeks, success=weekly plan done"
 ```
 
-After `npm run build`, bin is `metaintent` (`package.json` → `dist/cli.js`).
+After `npm run build`, bin is `metaintent` (`package.json` maps to `dist/cli.js`).
 
 ### Web demo
 
@@ -151,7 +151,7 @@ Publish notes: [`docs/PUBLISH.md`](docs/PUBLISH.md)
 ## Product loop
 
 ```text
-idea → clarify (≤2) → lock intent → bootstrap files → (optional) execute first task
+idea, clarify (≤2), lock intent, bootstrap files, then optional execute first task
 ```
 
 Hero MCP tool: **`metaintent_bootstrap`**
@@ -200,9 +200,9 @@ Full citations: [`docs/RESEARCH.md`](docs/RESEARCH.md)
 |---|---|---|
 | Intent entropy | [Intent-Sim](https://arxiv.org/abs/2311.09469) | Proceed only when a hypothesis dominates |
 | Small set / rephrase | [CICC](https://aclanthology.org/2024.findings-naacl.156/) | ≤2 questions; else rephrase |
-| Ask-before-Plan | [CEP](https://arxiv.org/abs/2406.12639) | Clarify → lock → bootstrap → execute |
+| Ask-before-Plan | [CEP](https://arxiv.org/abs/2406.12639) | Clarify, lock, bootstrap, then execute |
 | Split solution space | [Active Task Disambiguation](https://arxiv.org/abs/2502.04485) | Rank slots by solution-split utility |
-| Consistency before code | [ClarifyGPT](https://dl.acm.org/doi/10.1145/3660810) | Dual MVP sketches agree → proceed |
+| Consistency before code | [ClarifyGPT](https://dl.acm.org/doi/10.1145/3660810) | Dual MVP sketches agree, then proceed |
 | Missing variable Qs | [QuestBench](https://arxiv.org/abs/2503.22674) | Prefer the question that unlocks planning |
 | Req defects | [HumanEvalComm](https://dl.acm.org/doi/10.1145/3715109) / [Ambig-SWE](https://arxiv.org/html/2502.13069v2) | Tag incomplete / ambiguous / inconsistent |
 
@@ -223,7 +223,7 @@ stateDiagram-v2
 
 ## Architecture
 
-MetaIntent is a **local-first** Node/TypeScript stack: web demo, npm CLI, and Cursor MCP all hit the same MetaLoop → lock → bootstrap core.
+MetaIntent is a **local-first** Node/TypeScript stack: web demo, npm CLI, and Cursor MCP all hit the same MetaLoop, lock, and bootstrap core.
 
 ### High-level system
 
@@ -325,7 +325,7 @@ curl -X POST http://127.0.0.1:8787/metaintent ^
   -d "{\"action\":\"bootstrap\",\"input\":\"Study planner for exam week\",\"answers\":\"Web app for students, 2 weeks, success = weekly plan done\"}"
 ```
 
-Actions: `bootstrap` · `start` · `clarify` · `generate` · `execute` · `replay` · `intent-map`
+Actions: `bootstrap`, `start`, `clarify`, `generate`, `execute`, `replay`, `intent-map`
 
 ```mermaid
 sequenceDiagram
@@ -381,9 +381,9 @@ MetaIntent/
 
 | Layer | Tech |
 |---|---|
-| Runtime | Node 20+ · TypeScript |
-| Surfaces | Express local-server · npm CLI · MCP SDK |
-| LLMs | Ollama · NVIDIA NIM |
+| Runtime | Node 20+ and TypeScript |
+| Surfaces | Express local-server, npm CLI, and MCP SDK |
+| LLMs | Ollama and NVIDIA NIM |
 | Frontend | Vanilla HTML/CSS/JS (`frontend/`) |
 | Package | [`metaintent` on npm](https://www.npmjs.com/package/metaintent) |
 
@@ -400,7 +400,7 @@ MetaIntent/
 ## Contributing
 
 1. Fork + branch from `main`
-2. `npm install` · `npm run smoke:bootstrap`
+2. `npm install` then `npm run smoke:bootstrap`
 3. Keep scope inside locked intent when working under `.metaintent/`
 4. Open a PR with what changed and how you tested
 
@@ -415,7 +415,7 @@ Copyright (c) 2025 Md Hammaduddin
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction...
+in the Software without restriction..
 
 Full terms: see the LICENSE file in this repository.
 ```
