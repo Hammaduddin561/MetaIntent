@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="MetaIntent">
+  <!-- Transparent canvas: no rect / no plate -->
+  <defs>
+    <linearGradient id="mi" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B6EC4E"/>
+      <stop offset=".5" stop-color="#D8C84A"/>
+      <stop offset="1" stop-color="#F2A24A"/>
+    </linearGradient>
+    <pattern id="grid" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45 64 64)">
+      <path d="M0 0 H4 M0 0 V4" stroke="#14320E" stroke-width=".7" opacity=".45"/>
+    </pattern>
+  </defs>
+
+  <!-- Outer diamond as 4 separated bars -->
+  <g fill="url(#mi)">
+    <rect x="52" y="14" width="24" height="14" rx="1" transform="rotate(45 64 21)"/>
+    <rect x="90" y="52" width="24" height="14" rx="1" transform="rotate(45 102 59)"/>
+    <rect x="52" y="100" width="24" height="14" rx="1" transform="rotate(45 64 107)"/>
+    <rect x="14" y="52" width="24" height="14" rx="1" transform="rotate(45 26 59)"/>
+  </g>
+
+  <!-- Viewfinder corners -->
+  <g stroke="#B6EC4E" stroke-width="4.5" fill="none" stroke-linecap="square">
+    <path d="M50 58 V50 H58"/>
+    <path d="M78 50 H70 V58"/>
+    <path d="M78 70 V78 H70"/>
+    <path d="M50 70 V78 H58"/>
+  </g>
+
+  <!-- Core diamond -->
+  <rect x="64" y="64" width="22" height="22" fill="#B6EC4E" transform="translate(0) rotate(45 64 64)"/>
+  <rect x="64" y="64" width="22" height="22" fill="url(#grid)" transform="rotate(45 64 64)"/>
+</svg>
