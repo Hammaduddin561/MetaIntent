@@ -78,10 +78,19 @@ Demo packs: `metaintent-projects/<slug>/` (`mode=pack`).
 
 ### Models (Ollama)
 
+Pull any local model you want, then point MetaIntent at it in `.env`:
+
 ```bash
-ollama pull qwen2.5-coder:3b
-ollama pull qwen2.5-coder:7b
+ollama pull <your-model>
 ```
+
+```env
+OLLAMA_MODEL=<your-model>
+OLLAMA_MODEL_FAST=<your-fast-model>
+OLLAMA_MODEL_QUALITY=<your-quality-model>
+```
+
+Works with any Ollama-compatible chat model — not tied to one vendor.
 
 ### Install from npm
 
@@ -383,7 +392,7 @@ MetaIntent/
 | Symptom | Likely fix |
 |---|---|
 | `:8787` connection refused | `npm run local` |
-| Ollama unreachable | `ollama serve` + pull coder models |
+| Ollama unreachable | `ollama serve` + pull a chat model, set `OLLAMA_MODEL` |
 | NIM errors | Set `NVIDIA_API_KEY`; check `PRIMARY_LLM_BACKEND=nim` |
 | MCP tools missing | Reload Cursor MCP; confirm `.cursor/mcp.json` |
 | Empty `.metaintent/` | Run `npm run smoke:bootstrap` or CLI with `--workspace` |
