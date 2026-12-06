@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="https://raw.githubusercontent.com/Hammaduddin561/MetaIntent/main/docs/icon.svg?v=3" alt="MetaIntent" width="72" height="72" />
+  <img src="https://raw.githubusercontent.com/Hammaduddin561/MetaIntent/main/docs/icon.png?v=4" alt="MetaIntent" width="72" height="72" style="background:transparent" />
   <br/>
   MetaIntent
 </h1>

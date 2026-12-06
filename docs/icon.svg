@@ -1,33 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="MetaIntent">
-  <!-- Transparent canvas: no rect / no plate -->
   <defs>
-    <linearGradient id="mi" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+    <linearGradient id="mi" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
       <stop stop-color="#B6EC4E"/>
       <stop offset=".5" stop-color="#D8C84A"/>
       <stop offset="1" stop-color="#F2A24A"/>
     </linearGradient>
-    <pattern id="grid" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45 64 64)">
-      <path d="M0 0 H4 M0 0 V4" stroke="#14320E" stroke-width=".7" opacity=".45"/>
+    <pattern id="grid" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 0 H5 M0 0 V5" stroke="#14320E" stroke-width=".8" opacity=".5"/>
     </pattern>
   </defs>
-
-  <!-- Outer diamond as 4 separated bars -->
+  <!-- Edge-to-edge diamond bars (fills GitHub img frame) -->
   <g fill="url(#mi)">
-    <rect x="52" y="14" width="24" height="14" rx="1" transform="rotate(45 64 21)"/>
-    <rect x="90" y="52" width="24" height="14" rx="1" transform="rotate(45 102 59)"/>
-    <rect x="52" y="100" width="24" height="14" rx="1" transform="rotate(45 64 107)"/>
-    <rect x="14" y="52" width="24" height="14" rx="1" transform="rotate(45 26 59)"/>
+    <polygon points="64,2 86,24 64,18 42,24"/>
+    <polygon points="126,64 104,86 110,64 104,42"/>
+    <polygon points="64,126 42,104 64,110 86,104"/>
+    <polygon points="2,64 24,42 18,64 24,86"/>
   </g>
-
-  <!-- Viewfinder corners -->
-  <g stroke="#B6EC4E" stroke-width="4.5" fill="none" stroke-linecap="square">
-    <path d="M50 58 V50 H58"/>
-    <path d="M78 50 H70 V58"/>
-    <path d="M78 70 V78 H70"/>
-    <path d="M50 70 V78 H58"/>
+  <g stroke="url(#mi)" stroke-width="14" stroke-linecap="square" fill="none">
+    <path d="M42 24 L64 8 L86 24"/>
+    <path d="M104 42 L120 64 L104 86"/>
+    <path d="M86 104 L64 120 L42 104"/>
+    <path d="M24 86 L8 64 L24 42"/>
   </g>
-
-  <!-- Core diamond -->
-  <rect x="64" y="64" width="22" height="22" fill="#B6EC4E" transform="translate(0) rotate(45 64 64)"/>
-  <rect x="64" y="64" width="22" height="22" fill="url(#grid)" transform="rotate(45 64 64)"/>
+  <g stroke="#B6EC4E" stroke-width="5" fill="none" stroke-linecap="square">
+    <path d="M48 58 V48 H58"/>
+    <path d="M80 48 H70 V58"/>
+    <path d="M80 70 V80 H70"/>
+    <path d="M48 70 V80 H58"/>
+  </g>
+  <g transform="translate(64 64) rotate(45)">
+    <rect x="-14" y="-14" width="28" height="28" fill="#B6EC4E"/>
+    <rect x="-14" y="-14" width="28" height="28" fill="url(#grid)"/>
+  </g>
 </svg>
