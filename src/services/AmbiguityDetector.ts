@@ -1,5 +1,4 @@
-import { LLMAdapterFactory } from '../adapters/LLMAdapterFactory';
-import { DEFAULT_LLM_CONFIG } from '../models/constants';
+import { askLLM, extractJsonObject } from '../utils/llm';
 
 export interface AmbiguitySignals {
   hedgingLanguage: string[];
@@ -21,28 +20,35 @@ export interface AmbiguityAnalysis {
 }
 
 export class AmbiguityDetector {
-  constructor() {}
-
   async analyze(userInput: string, conversationHistory: string[] = []): Promise<AmbiguityAnalysis> {
+    // Fast path: heuristics first so UI stays responsive
+    const heuristic = this.createDefaultAnalysis(userInput);
+
+    // Skip LLM on first short clear inputs; use it when conversation exists or input is vague
+    const shouldUseLLM = conversationHistory.length > 0 || heuristic.score >= 40;
+    if (!shouldUseLLM) {
+      return heuristic;
+    }
+
     const prompt = this.buildAnalysisPrompt(userInput, conversationHistory);
 
     try {
-      console.log('🤖 Using adapter for ambiguity detection');
-
-      const adapter = LLMAdapterFactory.getPrimaryAdapter();
-      const response = await adapter.invoke(prompt, {
-        ...DEFAULT_LLM_CONFIG,
-        maxTokens: 500,
-        temperature: 0.3
-      });
-
-      return this.parseAnalysisResponse(response.content);
+      console.log('🤖 Using local Ollama for ambiguity detection');
+      const text = await askLLM(prompt, { maxTokens: 500, temperature: 0.3, role: 'fast' });
+      const parsed = extractJsonObject(text);
+      if (parsed) {
+        return {
+          score: Math.min(100, Math.max(0, parsed.score || heuristic.score)),
+          signals: parsed.signals || heuristic.signals,
+          recommendedStrategy: parsed.recommendedStrategy || heuristic.recommendedStrategy,
+          reasoning: parsed.reasoning || heuristic.reasoning,
+        };
+      }
     } catch (error) {
-      console.error('⚠️ LLM failed, using fallback:', error);
+      console.error('⚠️ Local LLM failed, using heuristic fallback:', error);
     }
 
-    // Fallback to simple detection
-    return this.createDefaultAnalysis(userInput);
+    return heuristic;
   }
 
   private buildAnalysisPrompt(userInput: string, history: string[]): string {
@@ -50,9 +56,7 @@ export class AmbiguityDetector {
 
 User Input: "${userInput}"
 
-${history.length > 0 ? `Previous Context:
-${history.slice(-5).join('\n')}
-` : ''}
+${history.length > 0 ? `Previous Context:\n${history.join('\n')}\n` : ''}
 
 Analyze and return a JSON response with:
 {
@@ -84,25 +88,6 @@ Focus on:
 Return ONLY valid JSON.`;
   }
 
-  private parseAnalysisResponse(responseText: string): AmbiguityAnalysis {
-    try {
-      const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0]);
-        return {
-          score: Math.min(100, Math.max(0, parsed.score || 50)),
-          signals: parsed.signals || this.createEmptySignals(),
-          recommendedStrategy: parsed.recommendedStrategy || 'scope',
-          reasoning: parsed.reasoning || 'Unable to determine specific ambiguity patterns',
-        };
-      }
-    } catch (error) {
-      console.error('Failed to parse ambiguity analysis:', error);
-    }
-
-    return this.createDefaultAnalysis('');
-  }
-
   private createDefaultAnalysis(input: string): AmbiguityAnalysis {
     const score = this.calculateSimpleAmbiguityScore(input);
     return {
@@ -118,41 +103,33 @@ Return ONLY valid JSON.`;
     const lower = input.toLowerCase();
     const words = input.split(' ');
 
-    // Hedging language (strong indicator)
     const hedgingWords = ['maybe', 'perhaps', 'kind of', 'sort of', 'i think', 'not sure', 'possibly', 'might', 'could'];
-    hedgingWords.forEach(word => {
+    hedgingWords.forEach((word) => {
       if (lower.includes(word)) score += 20;
     });
 
-    // Vague terms (very strong indicator)
     const vagueWords = ['stuff', 'things', 'something', 'whatever', 'anything', 'somehow'];
-    vagueWords.forEach(word => {
+    vagueWords.forEach((word) => {
       if (lower.includes(word)) score += 25;
     });
 
-    // Uncertainty phrases
-    const uncertainPhrases = ['don\'t know', 'not sure', 'unclear', 'confused', 'unsure'];
-    uncertainPhrases.forEach(phrase => {
+    const uncertainPhrases = ["don't know", 'not sure', 'unclear', 'confused', 'unsure'];
+    uncertainPhrases.forEach((phrase) => {
       if (lower.includes(phrase)) score += 30;
     });
 
-    // Questions (indicates uncertainty)
     if (input.includes('?')) score += 15;
-
-    // Very short input (likely vague)
     if (words.length < 5) score += 30;
 
-    // Lack of specifics (no numbers, no proper nouns, no technical terms)
     const hasNumbers = /\d/.test(input);
     const hasCapitalizedWords = /[A-Z][a-z]+/.test(input);
     if (!hasNumbers && !hasCapitalizedWords && words.length < 10) {
       score += 20;
     }
 
-    // Generic action words without specifics
-    const genericActions = ['build', 'make', 'create', 'do', 'help', 'work', 'get', 'need'];
-    const hasGenericAction = genericActions.some(action => lower.includes(action));
-    const hasSpecificDetails = words.length > 8 || hasNumbers || lower.includes('for') || lower.includes('with') || hasCapitalizedWords;
+    const genericActions = ['build', 'make', 'create', 'do', 'help', 'work'];
+    const hasGenericAction = genericActions.some((action) => lower.includes(action));
+    const hasSpecificDetails = words.length > 8 || hasNumbers || lower.includes('for') || lower.includes('with');
     if (hasGenericAction && !hasSpecificDetails) {
       score += 25;
     }
@@ -170,17 +147,14 @@ Return ONLY valid JSON.`;
       multipleTopics: [],
     };
 
-    // Detect hedging
-    ['maybe', 'perhaps', 'kind of', 'sort of', 'i think', 'not sure'].forEach(word => {
+    ['maybe', 'perhaps', 'kind of', 'sort of', 'i think', 'not sure'].forEach((word) => {
       if (lower.includes(word)) signals.hedgingLanguage.push(word);
     });
 
-    // Detect vague terms
-    ['stuff', 'things', 'something', 'whatever'].forEach(word => {
+    ['stuff', 'things', 'something', 'whatever'].forEach((word) => {
       if (lower.includes(word)) signals.vagueTerms.push(word);
     });
 
-    // Detect emotional markers
     if (lower.includes('frustrated') || lower.includes('annoying')) {
       signals.emotionalMarkers.push({
         type: 'frustration',
@@ -206,13 +180,4 @@ Return ONLY valid JSON.`;
     return signals;
   }
 
-  private createEmptySignals(): AmbiguitySignals {
-    return {
-      hedgingLanguage: [],
-      contradictions: [],
-      emotionalMarkers: [],
-      vagueTerms: [],
-      multipleTopics: [],
-    };
-  }
 }

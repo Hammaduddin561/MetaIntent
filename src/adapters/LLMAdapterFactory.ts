@@ -1,61 +1,48 @@
-// Factory for creating LLM adapter instances
+// Adapter factory: local Ollama + NVIDIA NIM
 
 import { LLMAdapter, LLMBackend } from '../models/types';
-import { BedrockAdapter } from './BedrockAdapter';
+import { OllamaAdapter } from './OllamaAdapter';
 import { NIMAdapter } from './NIMAdapter';
-import { ENV } from '../models/constants';
+import { ENV, ModelRole, resolveModelForRole } from '../models/constants';
 
 export class LLMAdapterFactory {
-  private static bedrockInstance: BedrockAdapter | null = null;
-  private static nimInstance: NIMAdapter | null = null;
+  private static ollamaByModel = new Map<string, OllamaAdapter>();
+  private static nimByModel = new Map<string, NIMAdapter>();
 
-  /**
-   * Get LLM adapter instance for specified backend
-   */
-  static getAdapter(backend: LLMBackend): LLMAdapter {
-    switch (backend) {
-      case 'bedrock':
-        if (!this.bedrockInstance) {
-          this.bedrockInstance = new BedrockAdapter(
-            ENV.BEDROCK_MODEL_ID,
-            ENV.AWS_REGION
-          );
-        }
-        return this.bedrockInstance;
-      
-      case 'nim':
-        if (!this.nimInstance) {
-          this.nimInstance = new NIMAdapter(
-            ENV.NIM_ENDPOINT_NAME,
-            ENV.AWS_REGION
-          );
-        }
-        return this.nimInstance;
-      
-      default:
-        throw new Error(`Unknown LLM backend: ${backend}`);
+  static getAdapter(backend: LLMBackend = ENV.PRIMARY_LLM_BACKEND, modelOverride?: string): LLMAdapter {
+    if (backend === 'nim') {
+      const model = modelOverride || ENV.NIM_MODEL;
+      let instance = this.nimByModel.get(model);
+      if (!instance) {
+        instance = new NIMAdapter(model, ENV.NIM_BASE_URL, ENV.NVIDIA_API_KEY);
+        this.nimByModel.set(model, instance);
+      }
+      return instance;
     }
+
+    const model = modelOverride || ENV.OLLAMA_MODEL;
+    let instance = this.ollamaByModel.get(model);
+    if (!instance) {
+      instance = new OllamaAdapter(model, ENV.OLLAMA_BASE_URL);
+      this.ollamaByModel.set(model, instance);
+    }
+    return instance;
   }
 
-  /**
-   * Get primary LLM adapter from environment configuration
-   */
   static getPrimaryAdapter(): LLMAdapter {
     return this.getAdapter(ENV.PRIMARY_LLM_BACKEND);
   }
 
-  /**
-   * Get fallback LLM adapter from environment configuration
-   */
   static getFallbackAdapter(): LLMAdapter {
-    return this.getAdapter(ENV.FALLBACK_LLM_BACKEND);
+    return this.getAdapter(ENV.FALLBACK_LLM_BACKEND, resolveModelForRole('fast', ENV.FALLBACK_LLM_BACKEND));
   }
 
-  /**
-   * Reset adapter instances (useful for testing)
-   */
+  static getForRole(role: ModelRole, backend: LLMBackend = ENV.PRIMARY_LLM_BACKEND): LLMAdapter {
+    return this.getAdapter(backend, resolveModelForRole(role, backend));
+  }
+
   static reset(): void {
-    this.bedrockInstance = null;
-    this.nimInstance = null;
+    this.ollamaByModel.clear();
+    this.nimByModel.clear();
   }
 }

@@ -30,12 +30,6 @@ export class GoalEchoGenerator {
     const stars = this.getConfidenceStars(confidence);
     
     let echo = '🎯 **Here\'s what I understand so far:**\n\n';
-
-    if (!intent) {
-      echo += `**Confidence:** ${(confidence * 100).toFixed(0)}% ${stars}\n\n`;
-      echo += '🤔 Let\'s clarify a few more things to get this just right.';
-      return echo;
-    }
     
     if (intent.goal) {
       echo += `**Goal:** ${intent.goal}\n\n`;
@@ -68,11 +62,11 @@ export class GoalEchoGenerator {
     echo += `**Confidence:** ${(confidence * 100).toFixed(0)}% ${stars}\n\n`;
     
     if (confidence > 0.7) {
-      echo += '✅ This looks pretty clear! Should we proceed with generating your agent?';
+      echo += '✅ Clear enough. Next I can generate a full blueprint (stack, roadmap, first-week tasks) and run the first deliverable.';
     } else if (confidence > 0.4) {
-      echo += '🔄 We\'re making progress! Let\'s refine this a bit more.';
+      echo += '🔄 Getting clearer. A couple more specifics will unlock a stronger agent blueprint.';
     } else {
-      echo += '🤔 Let\'s clarify a few more things to get this just right.';
+      echo += '🤔 Still fuzzy — answer the questions below so the blueprint is useful, not generic.';
     }
     
     return echo;
@@ -84,7 +78,6 @@ export class GoalEchoGenerator {
   }
 
   private generateSummary(intent: ExtractedIntent): string {
-    if (!intent) return 'Intent being clarified';
     const parts: string[] = [];
     
     if (intent.goal) {

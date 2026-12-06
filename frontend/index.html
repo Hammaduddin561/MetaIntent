@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MetaIntent — Lock Intent. Ship the Pack.</title>
+    <meta name="description" content="MetaIntent npm package + Cursor MCP. Vague idea → ≤2 questions → locked intent.json and project pack on your machine.">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta property="og:title" content="MetaIntent — Lock Intent. Ship the Pack.">
+    <meta property="og:description" content="npx metaintent bootstrap — clarify ≤2, lock intent, write .metaintent pack.">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" type="image/png" href="assets/favicon.png?v=12">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="preload" href="assets/logo.png?v=12" as="image">
+    <link rel="stylesheet" href="metaintent.css?v=36">
+</head>
+
+<body>
+    <!-- Animated Background -->
+    <div class="bg-container">
+        <div class="grid-pattern"></div>
+        <div class="gradient-orb orb-1"></div>
+        <div class="gradient-orb orb-2"></div>
+        <div class="gradient-orb orb-3"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-content">
+            <div class="logo">
+                <div class="logo-icon">
+                    <img src="assets/logo.png?v=12" alt="MetaIntent Logo" width="48" height="48"
+                        decoding="async" style="width: 48px; height: 48px; border-radius: 12px;">
+                </div>
+                <span class="logo-text">MetaIntent</span>
+            </div>
+            <div class="nav-links">
+                <a href="#home" class="nav-link active">Home</a>
+                <a href="#features" class="nav-link">Features</a>
+                <a href="#how-it-works" class="nav-link">How It Works</a>
+                <a href="#install" class="nav-link">Install</a>
+            </div>
+            <div class="powered-badge" id="poweredBadge" title="Local Ollama backend">
+                <div class="status-indicator"></div>
+                <span id="poweredBadgeText">Local Ollama · qwen2.5-coder</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Social Links -->
+    <div class="social-links">
+        <a href="https://www.linkedin.com/in/md-hammaduddin" target="_blank" class="social-link"
+            title="Md Hammaduddin | LinkedIn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path
+                    d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+            </svg>
+        </a>
+        <a href="https://github.com/Hammaduddin561" target="_blank" class="social-link"
+            title="Hammaduddin561 (Md Hammaduddin)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path
+                    d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
+            </svg>
+        </a>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="hero" id="heroSection">
+        <div class="hero-content">
+            <p class="hero-eyebrow anim-fade-up" data-anim-delay="0">Intent to Project Bootstrap</p>
+            <h1 class="hero-title" aria-label="Lock the intent. Ship the pack.">
+                <span class="title-line"><span class="anim-line" data-anim-delay="80">LOCK THE</span></span>
+                <span class="title-line"><span class="anim-line" data-anim-delay="180"><span class="gradient-text">INTENT</span></span></span>
+                <span class="title-line"><span class="anim-line" data-anim-delay="280">SHIP THE</span></span>
+                <span class="title-line title-line-rotate">
+                    <span class="anim-line" data-anim-delay="360">
+                        <span class="word-rotate" aria-hidden="true">
+                            <span class="word-rotate-inner">
+                                <span>PACK</span>
+                                <span>PLAN</span>
+                                <span>AGENT</span>
+                                <span>PACK</span>
+                            </span>
+                        </span>
+                        <span class="sr-only">PACK</span>
+                    </span>
+                </span>
+            </h1>
+            <p class="hero-subtitle anim-fade-up" data-anim-delay="420">
+                Vague idea in. ≤2 questions. Locked <code>intent.json</code>, blueprint, week-1 tasks, and security guardrails on your machine.
+            </p>
+            <div class="hero-actions anim-fade-up" data-anim-delay="520">
+                <button class="btn-gradient" id="heroPrimaryBtn" type="button" onclick="startDemo()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                        <path d="M22 2L11 13M22 2L15 22L11 13M22 2L2 8L11 13" stroke-width="2" stroke-linecap="round"
+                            stroke-linejoin="round" />
+                    </svg>
+                    <span id="heroPrimaryLabel">Try demo</span>
+                </button>
+                <a class="btn-outlined" href="#install">
+                    <span>Install npm</span>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                        <path d="M5 12h14M12 5l7 7-7 7" />
+                    </svg>
+                </a>
+            </div>
+            <!-- Circle centered on left, sitting on top of the graph -->
+            <div class="hero-signal" aria-hidden="true">
+                <div class="circular-text">
+                    <svg viewBox="0 0 200 200" width="110" height="110">
+                        <defs>
+                            <path id="circlePath" d="M 100, 100 m -75, 0 a 75,75 0 1,1 150,0 a 75,75 0 1,1 -150,0" />
+                        </defs>
+                        <text fill="rgba(255,255,255,0.6)" font-size="11" font-family="Space Grotesk, sans-serif"
+                            letter-spacing="2">
+                            <textPath href="#circlePath">
+                                TRY NOW  METAINTENT  TRY NOW  METAINTENT  TRY NOW  METAINTENT
+                            </textPath>
+                        </text>
+                    </svg>
+                </div>
+                <div class="audio-visualizer">
+                    <div class="bar" style="height: 20%"></div>
+                    <div class="bar" style="height: 40%"></div>
+                    <div class="bar" style="height: 60%"></div>
+                    <div class="bar" style="height: 30%"></div>
+                    <div class="bar" style="height: 70%"></div>
+                    <div class="bar" style="height: 50%"></div>
+                    <div class="bar" style="height: 80%"></div>
+                    <div class="bar" style="height: 35%"></div>
+                    <div class="bar" style="height: 65%"></div>
+                    <div class="bar" style="height: 45%"></div>
+                    <div class="bar" style="height: 85%"></div>
+                    <div class="bar" style="height: 40%"></div>
+                    <div class="bar" style="height: 60%"></div>
+                    <div class="bar" style="height: 30%"></div>
+                    <div class="bar" style="height: 75%"></div>
+                </div>
+            </div>
+        </div>
+        <div class="hero-visual">
+            <div class="robot-container" id="logoShatterHost" title="Hover or click to shatter the logo">
+                <canvas id="logoShatter" class="robot-img logo-shatter-canvas" width="512" height="512"
+                    aria-label="MetaIntent logo — interactive particle shatter"></canvas>
+                <div class="glow-effect"></div>
+                <div class="floating-element element-1"></div>
+                <div class="floating-element element-2"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-section" id="features">
+        <div class="section-container">
+            <div class="section-header reveal">
+                <h2 class="section-title">BUILT TO <span class="gradient-text">LOCK SCOPE</span></h2>
+                <p class="section-subtitle">Not another chat wrapper — research-inspired clarify, then files Cursor can follow.</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card reveal">
+                    <div class="feature-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path
+                                d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
+                                stroke-width="2" />
+                            <polyline points="3.27 6.96 12 12.01 20.73 6.96" stroke-width="2" />
+                            <line x1="12" y1="22.08" x2="12" y2="12" stroke-width="2" />
+                        </svg>
+                    </div>
+                    <h3 class="feature-title">Clarify ≤2</h3>
+                    <p class="feature-description">Intent entropy + solution-split questions. Rephrase when too diffuse — then lock.</p>
+                </div>
+                <div class="feature-card reveal">
+                    <div class="feature-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-width="2" />
+                            <polyline points="14 2 14 8 20 8" stroke-width="2" />
+                        </svg>
+                    </div>
+                    <h3 class="feature-title">Project pack</h3>
+                    <p class="feature-description">Writes <code>.metaintent/</code> — intent.json, agent.md, week1.md, naive-vs-locked.md.</p>
+                </div>
+                <div class="feature-card reveal">
+                    <div class="feature-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke-width="2" />
+                        </svg>
+                    </div>
+                    <h3 class="feature-title">Security guardrails</h3>
+                    <p class="feature-description">Threat-model security.md + Cursor rules. Practical defaults — not fake “unbreakable” crypto.</p>
+                </div>
+                <div class="feature-card reveal">
+                    <div class="feature-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <circle cx="12" cy="12" r="3" stroke-width="2" />
+                            <path d="M12 1v6m0 6v6M1 12h6m6 0h6" stroke-width="2" />
+                            <circle cx="12" cy="12" r="10" stroke-width="2" />
+                        </svg>
+                    </div>
+                    <h3 class="feature-title">Cursor MCP</h3>
+                    <p class="feature-description">metaintent_bootstrap inside Cursor — clarify, lock, write pack, execute first task.</p>
+                </div>
+                <div class="feature-card reveal">
+                    <div class="feature-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke-width="2" />
+                        </svg>
+                    </div>
+                    <h3 class="feature-title">Local or NIM</h3>
+                    <p class="feature-description">Ollama by default. Optional NVIDIA NIM when you want stronger hosted models.</p>
+                </div>
+                <div class="feature-card reveal">
+                    <div class="feature-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke-width="2" />
+                            <path d="M2 17L12 22L22 17" stroke-width="2" />
+                            <path d="M2 12L12 17L22 12" stroke-width="2" />
+                        </svg>
+                    </div>
+                    <h3 class="feature-title">CLI</h3>
+                    <p class="feature-description"><code>npm run cli -- bootstrap "idea"</code> — same lock → pack path as MCP.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section class="how-it-works-section" id="how-it-works">
+        <div class="section-container">
+            <div class="section-header reveal">
+                <h2 class="section-title">HOW IT <span class="gradient-text">WORKS</span></h2>
+                <p class="section-subtitle">Ask-before-Plan: clarify only when it changes the build, then write the pack.</p>
+            </div>
+            <div class="timeline">
+                <div class="timeline-item reveal">
+                    <div class="timeline-marker">1</div>
+                    <div class="timeline-content">
+                        <h3 class="timeline-title">Drop a vague idea</h3>
+                        <p class="timeline-description">Natural language is enough — web, MCP, or CLI.</p>
+                    </div>
+                </div>
+                <div class="timeline-item reveal">
+                    <div class="timeline-marker">2</div>
+                    <div class="timeline-content">
+                        <h3 class="timeline-title">Policy weighs intents</h3>
+                        <p class="timeline-description">Hypotheses, entropy, and solution sketches decide proceed / clarify / rephrase.</p>
+                    </div>
+                </div>
+                <div class="timeline-item reveal">
+                    <div class="timeline-marker">3</div>
+                    <div class="timeline-content">
+                        <h3 class="timeline-title">≤2 high-value questions</h3>
+                        <p class="timeline-description">Only slots that split the plan — audience, platform, success metric, constraints.</p>
+                    </div>
+                </div>
+                <div class="timeline-item reveal">
+                    <div class="timeline-marker">4</div>
+                    <div class="timeline-content">
+                        <h3 class="timeline-title">Lock the contract</h3>
+                        <p class="timeline-description">Frozen intent.json becomes the source of truth for the build.</p>
+                    </div>
+                </div>
+                <div class="timeline-item reveal">
+                    <div class="timeline-marker">5</div>
+                    <div class="timeline-content">
+                        <h3 class="timeline-title">Bootstrap the pack</h3>
+                        <p class="timeline-description">agent.md, week1.md, security.md, Cursor rule — ready to ship against.</p>
+                    </div>
+                </div>
+                <div class="timeline-item reveal">
+                    <div class="timeline-marker">6</div>
+                    <div class="timeline-content">
+                        <h3 class="timeline-title">Execute first task</h3>
+                        <p class="timeline-description">Optional first deliverable with the generated agent blueprint.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="install-section reveal" id="install">
+                <h3 class="cta-title">Install the npm package</h3>
+                <p class="cta-description">Primary path for live users. Node 20+ and Ollama (or NVIDIA NIM).</p>
+                <div class="install-grid">
+                    <div class="install-card">
+                        <div class="install-card-head">
+                            <p class="install-label">npx (no install)</p>
+                            <button type="button" class="install-copy" data-copy="npx metaintent bootstrap &quot;study planner for exam week&quot; --workspace">Copy</button>
+                        </div>
+                        <pre class="install-code"><code>npx metaintent bootstrap "study planner for exam week" --workspace</code></pre>
+                    </div>
+                    <div class="install-card">
+                        <div class="install-card-head">
+                            <p class="install-label">global CLI</p>
+                            <button type="button" class="install-copy" data-copy="npm install -g metaintent">Copy</button>
+                        </div>
+                        <pre class="install-code"><code>npm install -g metaintent
+metaintent bootstrap "your idea" --workspace</code></pre>
+                    </div>
+                    <div class="install-card">
+                        <div class="install-card-head">
+                            <p class="install-label">Cursor MCP</p>
+                            <button type="button" class="install-copy" data-copy="npm install && npm run mcp">Copy</button>
+                        </div>
+                        <pre class="install-code"><code>npm install
+npm run mcp</code></pre>
+                        <p class="install-hint">Repo ships <code>.cursor/mcp.json</code>. Reload MCP, call <code>metaintent_bootstrap</code>.</p>
+                    </div>
+                </div>
+                <p class="install-badges">
+                    <a class="install-npm" href="https://www.npmjs.com/package/metaintent" target="_blank" rel="noopener">npmjs.com/package/metaintent</a>
+                    <span class="install-ver">v3.1.0</span>
+                </p>
+            </div>
+
+            <div class="cta-section reveal">
+                <h3 class="cta-title">Ready to lock an idea?</h3>
+                <p class="cta-description">Use npm locally for the real pack. Demo needs a running API.</p>
+                <div class="cta-actions">
+                    <a class="btn-gradient" href="#install"><span>Get the package</span></a>
+                    <a href="https://github.com/Hammaduddin561/MetaIntent" target="_blank" rel="noopener" class="btn-outlined">
+                        <span>GitHub Repo</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Chat Interface (Hidden Initially) -->
+    <section class="chat-section hidden" id="chatSection">
+        <div class="chat-container">
+            <div class="chat-header">
+                <div class="chat-status">
+                    <div class="status-dot"></div>
+                    <span id="chatStatusText">Local AI · Ollama</span>
+                </div>
+                <button class="btn-close" onclick="closeChat()">×</button>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="message ai">
+                    <div class="message-avatar">
+                        <img src="assets/logo.png?v=12" alt="MetaIntent" width="40" height="40" decoding="async">
+                    </div>
+                    <div class="message-content">
+                        <div class="message-text">
+                            Hey — I'm MetaIntent. Drop a vague idea. I'll ask at most two high-value questions, lock intent, then you can bootstrap a project pack (<code>intent.json</code>, blueprint, week-1, security).
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <div class="input-actions">
+                    <button class="btn-action" id="voiceBtn" onclick="toggleVoiceInput()" title="Voice Input">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" stroke-width="2"/>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                    <button class="btn-action" id="fileBtn" onclick="document.getElementById('fileInput').click()" title="Upload Document">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <input type="file" id="fileInput" accept=".txt,.pdf,.doc,.docx,image/*" style="display: none;" onchange="handleFileUpload(event)">
+                </div>
+                <textarea id="chatInput" placeholder="Type your thoughts here..." rows="1"></textarea>
+                <button class="btn-send" id="sendBtn" onclick="sendMessage()">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                        <path d="M22 2L11 13M22 2L15 22L11 13M22 2L2 8L11 13" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Voice Recording Indicator -->
+            <div class="voice-recording hidden" id="voiceRecording">
+                <div class="recording-indicator">
+                    <div class="pulse"></div>
+                    <span>Recording...</span>
+                </div>
+                <button class="btn-stop-recording" onclick="stopVoiceInput()">Stop</button>
+            </div>
+            
+            <!-- File Upload Preview -->
+            <div class="file-preview hidden" id="filePreview">
+                <div class="file-info">
+                    <span id="fileName"></span>
+                    <button class="btn-remove-file" onclick="removeFile()">×</button>
+                </div>
+            </div>
+
+            <div class="chat-stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="clarityValue">0%</div>
+                    <div class="stat-label">Clarity</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="policyActionValue">—</div>
+                    <div class="stat-label">Policy</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="entropyValue">—</div>
+                    <div class="stat-label">Entropy</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="iterationValue">0</div>
+                    <div class="stat-label">Iterations</div>
+                </div>
+            </div>
+            <div class="policy-panel hidden" id="policyPanel">
+                <div class="policy-panel-title">Intent hypotheses</div>
+                <div id="policyHypotheses"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>&copy; 2025 MetaIntent · Local-first with Ollama</p>
+            <p class="footer-credit">Developed by <a href="https://www.linkedin.com/in/md-hammaduddin"
+                    target="_blank">Md Hammaduddin</a></p>
+        </div>
+    </footer>
+
+    <script src="config.js?v=1" defer></script>
+    <script src="text-anim.js?v=2" defer></script>
+    <script src="logo-shatter.js?v=5" defer></script>
+    <script src="metaintent.js?v=13" defer></script>
+    <script>
+        // Fade out social icons + circle/graph cluster on scroll (keep side nav)
+        window.addEventListener('scroll', () => {
+            const scrollPosition = window.scrollY;
+            const socialLinks = document.querySelector('.social-links');
+            const heroSignal = document.querySelector('.hero-signal');
+
+            if (scrollPosition > 100) {
+                const opacity = Math.max(0, 1 - (scrollPosition - 100) / 200);
+                if (socialLinks) socialLinks.style.opacity = opacity;
+                if (heroSignal) heroSignal.style.opacity = opacity;
+            } else {
+                if (socialLinks) socialLinks.style.opacity = 1;
+                if (heroSignal) heroSignal.style.opacity = 1;
+            }
+        });
+
+        // Top navigation scroll tracking
+        window.addEventListener('scroll', () => {
+            const sections = ['home', 'features', 'how-it-works', 'install'];
+            const scrollPosition = window.scrollY + 200;
+
+            sections.forEach((sectionId) => {
+                const section = document.getElementById(sectionId === 'home' ? 'heroSection' : sectionId);
+                if (section) {
+                    const sectionTop = section.offsetTop;
+                    const sectionHeight = section.offsetHeight;
+
+                    if (scrollPosition >= sectionTop && scrollPosition < sectionTop + sectionHeight) {
+                        document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+                        const href = sectionId === 'home' ? '#home' : `#${sectionId}`;
+                        const topNavLink = document.querySelector(`.nav-link[href="${href}"]`);
+                        if (topNavLink) topNavLink.classList.add('active');
+                    }
+                }
+            });
+        });
+
+        // Smooth scroll for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                const href = this.getAttribute('href');
+                if (href !== '#' && !this.hasAttribute('onclick')) {
+                    e.preventDefault();
+                    const target = document.querySelector(href === '#home' ? '#heroSection' : href);
+                    if (target) {
+                        target.scrollIntoView({ behavior: 'smooth' });
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
