@@ -59,12 +59,6 @@ Demo packs: `metaintent-projects/<slug>/` (`mode=pack`).
   </tr>
   <tr>
     <td width="100%" valign="top">
-      <img src="docs/screenshots/install.png" alt="Install" />
-      <p align="center"><sub>Install — npx · global CLI · Cursor MCP</sub></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="100%" valign="top">
       <img src="docs/screenshots/chat.png" alt="Demo chat" />
       <p align="center"><sub>Demo chat — ≤2 questions, then bootstrap</sub></p>
     </td>
