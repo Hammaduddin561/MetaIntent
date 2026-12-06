@@ -1,8 +1,4 @@
-<h1 align="center">
-  <img src="https://raw.githubusercontent.com/Hammaduddin561/MetaIntent/main/docs/icon.png?v=4" alt="MetaIntent" width="72" height="72" style="background:transparent" />
-  <br/>
-  MetaIntent
-</h1>
+<h1 align="center">MetaIntent</h1>
 
 <p align="center">
   <strong>Vague idea, locked intent, project pack on disk</strong><br />
