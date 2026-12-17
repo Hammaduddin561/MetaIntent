@@ -50,20 +50,10 @@ Demo packs: `metaintent-projects/<slug>/` (`mode=pack`).
 
 ## Screenshots
 
-<table>
-  <tr>
-    <td width="100%" valign="top">
-      <img src="https://raw.githubusercontent.com/Hammaduddin561/MetaIntent/main/docs/screenshots/home.png" alt="Home page" />
-      <p align="center"><sub>Home: lock the intent, ship the pack</sub></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="100%" valign="top">
-      <img src="https://raw.githubusercontent.com/Hammaduddin561/MetaIntent/main/docs/screenshots/chat.png" alt="Demo chat" />
-      <p align="center"><sub>Demo chat: ≤2 questions, then bootstrap</sub></p>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/screenshots/chat.png" alt="Demo chat: ≤2 questions, then bootstrap" />
+</p>
+<p align="center"><sub>Demo chat: ≤2 questions, then bootstrap</sub></p>
 
 ## Quick start
 
@@ -368,7 +358,7 @@ MetaIntent/
 │   ├── icon.png              # Brand mark (README)
 │   ├── RESEARCH.md
 │   ├── PUBLISH.md
-│   └── screenshots/          # README gallery
+│   └── screenshots/          # Product demo screenshot
 ├── .metaintent/              # Workspace pack (gitignored)
 ├── metaintent-projects/      # Demo packs (gitignored)
 ├── .cursor/mcp.json
