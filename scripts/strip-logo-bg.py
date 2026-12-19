@@ -3,9 +3,8 @@ from pathlib import Path
 from PIL import Image
 
 candidates = [
-    Path("docs/screenshots/logo-source.jpg"),
     Path("frontend/assets/logo.png"),
-    Path("docs/screenshots/logo.png"),
+    Path("docs/icon.png"),
 ]
 src = next(p for p in candidates if p.exists())
 img = Image.open(src).convert("RGBA")
@@ -68,7 +67,6 @@ for y in range(512):
 
 for path, size in [
     (Path("docs/icon.png"), 512),
-    (Path("docs/screenshots/logo.png"), 512),
     (Path("frontend/assets/logo.png"), 512),
     (Path("frontend/assets/favicon.png"), 256),
 ]:

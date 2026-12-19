@@ -23,7 +23,6 @@ Static UI in `frontend/` is optimized for install-first:
 - Offline API → hero CTA becomes **Install npm**
 - Copy buttons on install commands
 - Deferred JS + lazy logo shatter
-- Unused heavy assets kept under `docs/screenshots/` (not shipped in the site root)
 
 Demo chat still needs a running API (`npm run local` or hosted Node with `PRIMARY_LLM_BACKEND=nim`).
 

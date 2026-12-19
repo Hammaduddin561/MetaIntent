@@ -19,7 +19,6 @@
 
 <p align="center">
   <a href="#overview"><img src="https://img.shields.io/badge/Overview-111111?style=for-the-badge" alt="Overview" /></a>
-  <a href="#screenshots"><img src="https://img.shields.io/badge/Screenshots-212121?style=for-the-badge" alt="Screenshots" /></a>
   <a href="#quick-start"><img src="https://img.shields.io/badge/Quick%20start-111111?style=for-the-badge" alt="Quick start" /></a>
   <a href="#product-loop"><img src="https://img.shields.io/badge/Product%20loop-212121?style=for-the-badge" alt="Product loop" /></a>
   <a href="#architecture"><img src="https://img.shields.io/badge/Architecture-111111?style=for-the-badge" alt="Architecture" /></a>
@@ -47,13 +46,6 @@ Demo packs: `metaintent-projects/<slug>/` (`mode=pack`).
 - Vague goals make agents **guess**; MetaIntent forces a short clarify then lock cycle.
 - The pack is the product: files on disk Cursor / agents can obey.
 - Local-first by default (Ollama). NIM is optional for stronger blueprints / demos.
-
-## Screenshots
-
-<p align="center">
-  <img src="docs/screenshots/chat.png" alt="Demo chat: ≤2 questions, then bootstrap" />
-</p>
-<p align="center"><sub>Demo chat: ≤2 questions, then bootstrap</sub></p>
 
 ## Quick start
 
@@ -357,8 +349,7 @@ MetaIntent/
 ├── docs/
 │   ├── icon.png              # Brand mark (README)
 │   ├── RESEARCH.md
-│   ├── PUBLISH.md
-│   └── screenshots/          # Product demo screenshot
+│   └── PUBLISH.md
 ├── .metaintent/              # Workspace pack (gitignored)
 ├── metaintent-projects/      # Demo packs (gitignored)
 ├── .cursor/mcp.json
